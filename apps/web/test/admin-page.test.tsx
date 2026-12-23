@@ -107,6 +107,20 @@ describe('contas do painel', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('E-mail ou senha incorretos');
   });
 
+  it('login cumprimenta pela hora do restaurante e deixa conferir a senha digitada', async () => {
+    staffApi();
+    render(<AdminPage />);
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Bom dia');
+    expect(screen.getByText('quarta, 23/12.')).toBeTruthy();
+
+    const password = screen.getByLabelText<HTMLInputElement>('Senha');
+    expect(password.type).toBe('password');
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar senha' }));
+    expect(password.type).toBe('text');
+    fireEvent.click(screen.getByRole('button', { name: 'Esconder senha' }));
+    expect(password.type).toBe('password');
+  });
+
   it('quem já entrou neste celular vai direto para a lista', async () => {
     staffApi({ refresh: { status: 200, body: STAFF_SESSION } });
     render(<AdminPage />);
