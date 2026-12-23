@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addDays, expectedPeople, formatPhone, todayInRestaurant, type AdminReservation } from '../src/adminApi';
+import { addDays, arrivedPeople, expectedPeople, formatPhone, todayInRestaurant, type AdminReservation } from '../src/adminApi';
 import { AdminPage } from '../src/pages/AdminPage';
 
 // Quarta, 23/12/2026, 10:00 em Brasília.
@@ -145,31 +145,49 @@ describe('reservas do dia', () => {
 
   it('total de pessoas não conta reserva cancelada', async () => {
     await openDay();
-    // 4 (confirmada) + 2 (chegou); os 6 cancelados ficam de fora.
+    // 4 (confirmada) + 2 (na mesa); os 6 cancelados ficam de fora.
     expect(screen.getByText('6').parentElement!.textContent).toMatch(/6 pessoas esperadas/);
   });
 
-  it('troca de dia com anterior, próximo e hoje', async () => {
+  it('mostra quantos já chegaram e quantos faltam, e atualiza ao marcar a chegada', async () => {
+    await openDay();
+    const summary = () => screen.getByRole('region', { name: 'Resumo do dia' });
+    expect(summary().textContent).toMatch(/2 já chegaram · faltam 4/);
+    expect(screen.getByRole('meter').getAttribute('aria-valuenow')).toBe('2');
+
+    fireEvent.click(within(card('Ana Souza')).getByRole('button', { name: 'Chegou' }));
+    await waitFor(() => expect(summary().textContent).toMatch(/6 já chegaram · faltam 0/));
+  });
+
+  it('troca de dia com anterior, próximo e voltar para hoje', async () => {
     const spy = await openDay();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Quarta, 23/12');
     fireEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
     await waitFor(() => expect(listCalls(spy).at(-1)).toBe('/api/admin/reservations?date=2026-12-24'));
-    expect(await screen.findByText('Amanhã')).toBeTruthy();
+    expect(await screen.findByText(/Amanhã/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Dia anterior' }));
     fireEvent.click(screen.getByRole('button', { name: 'Dia anterior' }));
     await waitFor(() => expect(listCalls(spy).at(-1)).toBe('/api/admin/reservations?date=2026-12-22'));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Hoje' }));
+    fireEvent.click(screen.getByRole('button', { name: /voltar para hoje/i }));
     await waitFor(() => expect(listCalls(spy).at(-1)).toBe(`/api/admin/reservations?date=${TODAY}`));
+  });
+
+  it('"Atualizar" busca a lista de novo sem trocar de dia', async () => {
+    const spy = await openDay();
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar' }));
+    await waitFor(() => expect(listCalls(spy)).toHaveLength(2));
+    expect(listCalls(spy).at(-1)).toBe(`/api/admin/reservations?date=${TODAY}`);
   });
 
   it('marca que o cliente chegou e depois finaliza', async () => {
     const spy = await openDay();
     fireEvent.click(within(card('Ana Souza')).getByRole('button', { name: 'Chegou' }));
-    // Depois de chegar, os botões mudam: só sobra "Finalizar", e a etiqueta vira "Chegou".
+    // Depois de chegar, os botões mudam: só sobra "Finalizar", e a etiqueta vira "Na mesa".
     await within(card('Ana Souza')).findByRole('button', { name: 'Finalizar' });
     expect(within(card('Ana Souza')).queryByRole('button', { name: 'Chegou' })).toBeNull();
-    expect(within(card('Ana Souza')).getByText('Chegou')).toBeTruthy();
+    expect(within(card('Ana Souza')).getByText('Na mesa')).toBeTruthy();
 
     const patch = spy.mock.calls.find(([, init]) => init?.method === 'PATCH')!;
     expect(patch[0]).toBe(`/api/admin/reservations/${DAY[0]!.id}/status`);
@@ -186,17 +204,35 @@ describe('reservas do dia', () => {
     expect(within(card('Carla Dias')).queryAllByRole('button')).toHaveLength(0);
   });
 
+  it('"Não veio" e "Cancelar" ficam guardados em outras opções', async () => {
+    const spy = await openDay();
+    const ana = () => within(card('Ana Souza'));
+    expect(ana().queryByRole('button', { name: 'Não veio' })).toBeNull();
+
+    fireEvent.click(ana().getByRole('button', { name: 'Outras opções' }));
+    fireEvent.click(ana().getByRole('button', { name: 'Não veio' }));
+    await waitFor(() => expect(ana().queryByRole('button', { name: 'Não veio' })).toBeNull());
+    expect(ana().getByText('Não veio')).toBeTruthy();
+    const patch = spy.mock.calls.find(([, init]) => init?.method === 'PATCH')!;
+    expect(JSON.parse(String(patch[1]!.body))).toEqual({ status: 'no_show' });
+  });
+
   it('cancelar pede confirmação antes', async () => {
     const spy = await openDay();
     const ana = () => within(card('Ana Souza'));
     const patches = () => spy.mock.calls.filter(([, init]) => init?.method === 'PATCH');
+    const openCancel = () => {
+      fireEvent.click(ana().getByRole('button', { name: 'Outras opções' }));
+      fireEvent.click(ana().getByRole('button', { name: 'Cancelar' }));
+    };
 
-    fireEvent.click(ana().getByRole('button', { name: 'Cancelar reserva' }));
+    openCancel();
     expect(ana().getByText('Cancelar a reserva de Ana Souza?')).toBeTruthy();
     fireEvent.click(ana().getByRole('button', { name: 'Não' }));
     expect(patches()).toHaveLength(0);
+    expect(ana().getByRole('button', { name: 'Chegou' })).toBeTruthy();
 
-    fireEvent.click(ana().getByRole('button', { name: 'Cancelar reserva' }));
+    openCancel();
     fireEvent.click(ana().getByRole('button', { name: 'Sim, cancelar' }));
     await waitFor(() => expect(ana().getByText('Cancelada')).toBeTruthy());
     expect(JSON.parse(String(patches()[0]![1]!.body))).toEqual({ status: 'cancelled' });
@@ -233,9 +269,11 @@ describe('contas do dia', () => {
     expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
   });
 
-  it('soma só as pessoas esperadas', () => {
+  it('soma só as pessoas esperadas, e delas as que já chegaram', () => {
     expect(expectedPeople(DAY)).toBe(6);
+    expect(arrivedPeople(DAY)).toBe(2);
     expect(expectedPeople([reservation({ status: 'no_show', partySize: 3 })])).toBe(0);
+    expect(arrivedPeople([reservation({ status: 'completed', partySize: 3 })])).toBe(3);
   });
 
   it('formata telefone fixo e celular', () => {

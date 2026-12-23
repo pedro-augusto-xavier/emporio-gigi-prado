@@ -121,6 +121,13 @@ export function expectedPeople(list: AdminReservation[]): number {
     .reduce((sum, r) => sum + r.partySize, 0);
 }
 
+/** Das pessoas esperadas, quantas já chegaram (na mesa ou já atendidas). */
+export function arrivedPeople(list: AdminReservation[]): number {
+  return list
+    .filter((r) => r.status === 'seated' || r.status === 'completed')
+    .reduce((sum, r) => sum + r.partySize, 0);
+}
+
 export function formatPhone(digits: string): string {
   const match = /^(\d{2})(\d{4,5})(\d{4})$/.exec(digits);
   return match ? `(${match[1]}) ${match[2]}-${match[3]}` : digits;
