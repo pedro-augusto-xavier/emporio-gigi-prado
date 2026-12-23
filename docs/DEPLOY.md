@@ -42,6 +42,18 @@ npm exec -w apps/api -- tsx src/db/seed.ts
 O site vai repassar `/api/*` para o Render pela própria Vercel (rewrite). Assim navegador, site e API
 ficam no mesmo endereço e o cookie de login continua `SameSite=Strict`.
 
+### Chave entre o site e a API (`PROXY_SECRET`)
+
+O limite de tentativas é por IP. A chave prova que o pedido veio pelo site; sem ela, a API ignora o IP que o
+visitante diz ter. A ordem importa: **primeiro na Vercel, depois no Render**. Ao contrário, todos os visitantes
+contariam como um só até a Vercel publicar de novo.
+
+1. Gere a chave: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+2. Vercel → projeto → *Settings* → *Environment Variables*: crie `PROXY_SECRET` e faça *Redeploy*.
+3. Render → `gigi-api` → *Environment*: crie `PROXY_SECRET` com o mesmo valor.
+
+Para trocar a chave: apague no Render, troque na Vercel e publique, e só então ponha a nova no Render.
+
 ## Rodando em outro computador
 
 O git guarda o **código** e a **estrutura do banco** (migrações em `apps/api/drizzle/`), nunca os dados.

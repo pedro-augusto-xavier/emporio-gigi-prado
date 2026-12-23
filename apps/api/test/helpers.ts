@@ -28,7 +28,7 @@ export interface TestContext {
 
 /** Sobe a API com um Postgres de verdade rodando em memória (PGlite), já com as migrações. */
 export async function createTestApp(
-  options: { now?: Date; restaurant?: RestaurantConfig; rateLimit?: boolean; notify?: Notifier } = {},
+  options: { now?: Date; restaurant?: RestaurantConfig; rateLimit?: boolean; notify?: Notifier; proxySecret?: string } = {},
 ): Promise<TestContext> {
   const client = new PGlite();
   const db: Db = drizzle(client, { schema });
@@ -37,7 +37,7 @@ export async function createTestApp(
   const clock = { now: options.now ?? new Date() };
   const app = await buildApp({
     db,
-    env: testEnv,
+    env: { ...testEnv, PROXY_SECRET: options.proxySecret },
     restaurant: options.restaurant ?? testRestaurantConfig,
     now: () => clock.now,
     rateLimit: options.rateLimit ?? false,

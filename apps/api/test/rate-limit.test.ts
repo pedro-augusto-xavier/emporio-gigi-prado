@@ -40,3 +40,36 @@ describe('limite de requisições', () => {
     expect((await attempt(12, 'outra@example.com')).statusCode).toBe(401);
   });
 });
+
+describe('IP do visitante', () => {
+  const SECRET = 'chave-de-teste-com-mais-de-32-caracteres';
+  let api: TestContext;
+  beforeAll(async () => {
+    api = await createTestApp({ rateLimit: true, proxySecret: SECRET });
+  });
+  afterAll(() => api.close());
+
+  // A consulta de reserva aceita 20 pedidos por minuto por IP.
+  const lookup = async (forwardedFor: string, secret?: string) => {
+    const response = await api.app.inject({
+      url: '/api/reservations/ABCD2345?phone=22999990000',
+      headers: { 'x-forwarded-for': forwardedFor, ...(secret ? { 'x-gigi-proxy': secret } : {}) },
+    });
+    return response.statusCode;
+  };
+
+  it('chamando a API direto, inventar IPs não dá mais tentativas', async () => {
+    for (let i = 0; i < 20; i++) expect(await lookup(`203.0.113.${i}, 198.51.100.1`)).toBe(404);
+    expect(await lookup('203.0.113.99, 198.51.100.1')).toBe(429);
+    // Chutar a chave também não adianta.
+    expect(await lookup('203.0.113.98, 198.51.100.1', 'chave-errada')).toBe(429);
+  });
+
+  it('pelo site, cada visitante tem o próprio limite', async () => {
+    // Todos passam pelo mesmo servidor do site (último IP), mas são pessoas diferentes.
+    for (let i = 0; i < 25; i++) expect(await lookup(`192.0.2.${i}, 198.51.100.2`, SECRET)).toBe(404);
+
+    for (let i = 0; i < 20; i++) expect(await lookup(`192.0.2.200, 198.51.100.${i}`, SECRET)).toBe(404);
+    expect(await lookup('192.0.2.200, 198.51.100.99', SECRET)).toBe(429);
+  });
+});
