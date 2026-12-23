@@ -4,6 +4,7 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { MobileActionBar } from './components/MobileActionBar';
 import { WhatsAppButton } from './components/WhatsAppButton';
+import { AdminPage } from './pages/AdminPage';
 import { HomePage } from './pages/HomePage';
 import { MenuPage } from './pages/MenuPage';
 import { PrivacyPage } from './pages/PrivacyPage';
@@ -11,6 +12,7 @@ import { PrivacyPage } from './pages/PrivacyPage';
 const TITLES: Record<string, string> = {
   '/cardapio': 'Cardápio · Empório Gigi Prado',
   '/privacidade': 'Política de Privacidade · Empório Gigi Prado',
+  '/admin': 'Reservas do dia · Empório Gigi Prado',
 };
 const DEFAULT_TITLE = 'Empório Gigi Prado · Restaurante em Mury, Nova Friburgo';
 
@@ -27,6 +29,18 @@ function ScrollToTop() {
 }
 
 export function App() {
+  const { pathname } = useLocation();
+
+  // Painel da equipe: tela própria, sem cabeçalho, rodapé nem botões do site (e sem link no menu).
+  if (pathname === '/admin') {
+    return (
+      <>
+        <ScrollToTop />
+        <AdminPage />
+      </>
+    );
+  }
+
   return (
     <>
       <ScrollToTop />
