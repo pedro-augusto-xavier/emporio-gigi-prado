@@ -17,6 +17,7 @@ import {
 } from '../adminApi';
 import { ApiError, formatTime } from '../api';
 import { Logo } from '../components/Logo';
+import { PhotoWall } from '../components/PhotoWall';
 import { ChevronIcon, WhatsAppIcon } from '../components/icons';
 
 /**
@@ -142,46 +143,21 @@ function LoginForm({ notice, onLogin }: { notice?: string; onLogin: (name: strin
   const field =
     'block h-14 w-full rounded-xl bg-creme px-4 text-lg text-madeira outline-none focus:bg-white focus:ring-4 focus:ring-palha/50';
 
-  // Celular: o salão no alto e o formulário embaixo. Computador: as fotos da casa de um lado e, do outro,
-  // o formulário no verde do Empório, como a capa de um cardápio.
+  // Os pratos da casa passam pela tela toda; o cartão muda de cor com as cores da comida.
+  // Tudo para quando alguém começa a digitar (veja .tela-viva no index.css).
   return (
-    <main className="flex min-h-svh flex-col bg-folha-escura text-lg text-creme lg:grid lg:grid-cols-[1.15fr_1fr]">
-      <div className="h-[calc(100svh-35rem)] max-h-[26rem] min-h-24 shrink-0 lg:grid lg:h-svh lg:max-h-none lg:grid-cols-2 lg:grid-rows-[1.25fr_1fr] lg:gap-2">
-        <img
-          src="/fotos/salao-principal.webp"
-          alt="Salão do Empório, com lustres e mesas de madeira"
-          width={1280}
-          height={960}
-          className="size-full min-h-0 object-cover object-[50%_35%] lg:col-span-2"
-        />
-        <img
-          src="/fotos/casa-truta-cogumelos.webp"
-          alt="Truta com cogumelos e batatas"
-          width={1054}
-          height={1400}
-          loading="lazy"
-          className="hidden size-full min-h-0 object-cover object-[50%_60%] lg:block"
-        />
-        <img
-          src="/fotos/casa-massa-camarao-molho.webp"
-          alt="Massa com camarões"
-          width={1054}
-          height={1400}
-          loading="lazy"
-          className="hidden size-full min-h-0 object-cover object-[50%_50%] lg:block"
-        />
-      </div>
-
-      <div className="flex grow flex-col justify-center px-6 pt-7 pb-8 lg:px-16">
-        <form onSubmit={handleSubmit} aria-label="Entrar no painel" className="animate-sobe mx-auto w-full max-w-md">
-          <Logo className="w-fit text-palha lg:mb-14 lg:origin-left lg:scale-150" />
-          <h1 className="mt-6 font-serif text-5xl leading-none font-semibold tracking-tight lg:text-7xl">{greeting()}</h1>
+    <main className="tela-viva relative flex min-h-svh flex-col justify-end overflow-hidden bg-madeira-escura p-3 text-lg text-creme lg:flex-row lg:items-center lg:p-10 xl:pr-24">
+      <PhotoWall />
+      <div className="cores relative w-full rounded-3xl p-6 lg:w-[30rem] lg:p-12">
+        <form onSubmit={handleSubmit} aria-label="Entrar no painel" className="em-cascata">
+          <Logo className="w-fit text-palha" />
+          <h1 className="mt-5 font-serif text-6xl leading-none font-semibold tracking-tight lg:mt-10 lg:text-8xl">{greeting()}</h1>
           <p className="mt-3 lg:mt-5">
             Entre para ver as reservas de hoje, <span className="whitespace-nowrap">{dayTitle(todayInRestaurant()).toLowerCase()}.</span>
           </p>
           {notice && <p className="mt-5 rounded-xl bg-palha px-4 py-3 text-base text-madeira">{notice}</p>}
 
-          <label className="mt-6 block lg:mt-10">
+          <label className="mt-5 block lg:mt-8">
             <span className="mb-2 block text-base font-medium">E-mail</span>
             <input name="email" type="email" required autoComplete="username" inputMode="email" className={field} />
           </label>
@@ -201,7 +177,7 @@ function LoginForm({ notice, onLogin }: { notice?: string; onLogin: (name: strin
               type="button"
               onClick={() => setShowPassword((shown) => !shown)}
               aria-label={showPassword ? 'Esconder senha' : 'Mostrar senha'}
-              className="absolute inset-y-1 right-1 rounded-lg px-4 text-base font-medium text-folha-escura hover:bg-folha/10 focus-visible:outline-2 focus-visible:outline-folha"
+              className="absolute inset-y-1 right-1 rounded-lg px-4 text-base font-medium text-madeira hover:bg-madeira/10 focus-visible:outline-2 focus-visible:outline-madeira"
             >
               {showPassword ? 'Esconder' : 'Mostrar'}
             </button>
@@ -212,7 +188,7 @@ function LoginForm({ notice, onLogin }: { notice?: string; onLogin: (name: strin
               {error}
             </p>
           )}
-          <button type="submit" disabled={sending} className={`${button} mt-7 w-full bg-palha text-madeira-escura hover:bg-white focus-visible:outline-palha!`}>
+          <button type="submit" disabled={sending} className={`${button} mt-6 w-full bg-palha text-madeira-escura hover:bg-white focus-visible:outline-palha!`}>
             {sending ? 'Entrando...' : 'Entrar'}
           </button>
         </form>
