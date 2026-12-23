@@ -54,3 +54,14 @@ cp .env.example .env
 npm run db:seed -w apps/api   # cria o banco local com admin, mesas e cardápio
 npm run dev:api
 ```
+
+## Rollback: voltar quando um deploy deu problema
+
+1. **API (Render):** serviço → *Deploys* → último deploy bom → *Rollback*. Isso desliga o
+   deploy automático; ligue de novo em *Settings* só depois de corrigir o código.
+   No plano free só ficam os dois deploys anteriores.
+2. **Site (Vercel):** *Instant Rollback*. No plano Hobby só volta um deploy.
+3. **Banco:** as migrações rodam sozinhas e não têm "desfazer". Por isso, mudança que
+   apaga ou renomeia coluna vai em dois deploys. Para dado perdido, o Neon free
+   restaura até 6 horas atrás (o que foi gravado depois se perde).
+4. Confira `/api/health` e faça uma reserva de teste.
