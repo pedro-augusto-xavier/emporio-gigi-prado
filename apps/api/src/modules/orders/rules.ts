@@ -1,13 +1,13 @@
 import type { RestaurantConfig } from '../../config/restaurant.js';
 import type { OrderStatus, OrderType } from '../../db/schema.js';
-import { localDateOf, localToUtc, weekdayOf } from '../reservations/availability.js';
+import { localDateOf, localToUtc, openingWindowsOn } from '../reservations/availability.js';
 
 // Funções puras (sem banco) para facilitar os testes unitários.
 
 /** Restaurante aberto agora? Pedidos só são aceitos dentro do horário de funcionamento. */
 export function isOpenAt(instant: Date, config: RestaurantConfig): boolean {
   const date = localDateOf(instant, config);
-  const windows = config.openingHours[weekdayOf(date)] ?? [];
+  const windows = openingWindowsOn(date, config);
   return windows.some(([open, close]) => {
     const start = localToUtc(date, open, config);
     const end = localToUtc(date, close, config);

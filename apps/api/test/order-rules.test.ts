@@ -10,6 +10,12 @@ describe('isOpenAt', () => {
     expect(isOpenAt(new Date('2026-10-07T23:00:00-03:00'), config)).toBe(false); // fechou
     expect(isOpenAt(new Date('2026-10-05T12:00:00-03:00'), config)).toBe(false); // segunda
   });
+
+  it('respeita os feriados', () => {
+    expect(isOpenAt(new Date('2026-10-15T12:00:00-03:00'), config)).toBe(false); // quinta, feriado fechado
+    expect(isOpenAt(new Date('2026-10-16T12:00:00-03:00'), config)).toBe(true); // sexta, horário especial
+    expect(isOpenAt(new Date('2026-10-16T19:00:00-03:00'), config)).toBe(false);
+  });
 });
 
 describe('canTransition', () => {

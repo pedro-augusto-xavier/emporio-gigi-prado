@@ -124,6 +124,13 @@ describe('formulário de reserva', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it('avisa quando o dia é feriado e a casa fecha', async () => {
+    mockApi(() => ({ status: 200, body: { slots: [], closedHoliday: 'Natal' } }));
+    renderForm();
+    chooseDay('2026-12-25');
+    expect(await screen.findByText(/Não abrimos neste dia \(Natal\)/)).toBeTruthy();
+  });
+
   it('grupo com mais de 8 pessoas vai para o WhatsApp', () => {
     mockApi(happyApi);
     renderForm();

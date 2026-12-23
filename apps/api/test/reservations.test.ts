@@ -44,6 +44,20 @@ describe('reservas', () => {
     expect(tooLarge.json().message).toMatch(/WhatsApp/);
   });
 
+  it('não aceita reserva em feriado fechado e diz qual é o feriado', async () => {
+    const response = await reserve({ startsAt: '2026-10-15T12:00:00-03:00' });
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({
+      error: 'CLOSED_HOLIDAY',
+      message: expect.stringContaining('Feriado fechado'),
+    });
+
+    const day = (date: string) =>
+      ctx.app.inject({ method: 'GET', url: `/api/reservations/availability?date=${date}&partySize=2` });
+    expect((await day('2026-10-15')).json()).toMatchObject({ closedHoliday: 'Feriado fechado', slots: [] });
+    expect((await day('2026-10-14')).json().closedHoliday).toBeNull();
+  });
+
   it('confirma na hora enquanto cabe gente e avisa quando lota', async () => {
     const startsAt = '2026-10-08T20:00:00-03:00';
     const first = await reserve({ startsAt });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { testRestaurantConfig as config } from './fixtures.js';
 import {
+  closedHolidayName,
   generateSlots,
   isSlotStart,
   isWithinBookingWindow,
@@ -25,6 +26,26 @@ describe('generateSlots', () => {
     expect(slots).not.toContain('2026-10-07T17:00:00.000Z');
     // Jantar 18:00-23:00 -> último início 21:30 local = 00:30Z do dia seguinte
     expect(slots.at(-1)).toBe('2026-10-08T00:30:00.000Z');
+  });
+});
+
+describe('feriados', () => {
+  const times = (date: string) => generateSlots(date, config).map((slot) => slot.toISOString().slice(11, 16));
+
+  it('feriado fechado não tem horário, mesmo em dia que normalmente abre', () => {
+    expect(times('2026-10-15')).toEqual([]);
+    expect(closedHolidayName('2026-10-15', config)).toBe('Feriado fechado');
+  });
+
+  it('feriado com horário especial usa o horário dele, não o da semana', () => {
+    // 12:00-15:00 (-03:00), reserva de 90 minutos -> 12:00 a 13:30.
+    expect(times('2026-10-16')).toEqual(['15:00', '15:30', '16:00', '16:30']);
+    expect(closedHolidayName('2026-10-16', config)).toBeNull();
+  });
+
+  it('"MM-DD" repete todo ano e a data completa ganha dela', () => {
+    expect(times('2028-10-15')).toEqual([]);
+    expect(times('2027-10-15')).toEqual(['15:00', '15:30', '16:00', '16:30']);
   });
 });
 

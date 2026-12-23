@@ -6,8 +6,8 @@ import {
   fetchAvailability,
   formatDay,
   formatTime,
+  type Availability,
   type Reservation,
-  type Slot,
 } from '../api';
 import { closedWeekdays, maxAdvanceDays, onlineMaxParty, whatsappLink } from '../config';
 import { Reveal } from './Reveal';
@@ -38,7 +38,7 @@ type SlotsState =
   | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; slots: Slot[] };
+  | ({ status: 'ready' } & Availability);
 
 const inputClass =
   'mt-1 block w-full min-w-0 rounded-lg border border-madeira/20 bg-white px-4 py-3 text-base text-madeira outline-none focus:border-folha focus:ring-2 focus:ring-folha/30';
@@ -77,7 +77,7 @@ export function ReservationForm() {
     const controller = new AbortController();
     setSlotsState({ status: 'loading' });
     fetchAvailability(date, Number(people), controller.signal)
-      .then((slots) => setSlotsState({ status: 'ready', slots }))
+      .then(({ slots, closedHoliday }) => setSlotsState({ status: 'ready', slots, closedHoliday }))
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
         setSlotsState({ status: 'error', message: err instanceof ApiError ? err.message : 'Erro ao buscar horários' });
@@ -331,6 +331,9 @@ function SlotPicker({ date, closedDay, state, selected, onSelect, onRetry }: Slo
         </button>
       </p>
     );
+  }
+  if (state.closedHoliday) {
+    return <p className={hint}>Não abrimos neste dia ({state.closedHoliday}). Escolha outro dia, por favor.</p>;
   }
   if (state.slots.length === 0) return <p className={hint}>Não há mais horários para este dia. Escolha outro dia.</p>;
   if (!state.slots.some((slot) => slot.available)) {

@@ -22,4 +22,9 @@ export const testRestaurantConfig: RestaurantConfig = {
     [['11:00', '15:00'], ['18:00', '23:30']],
     [['11:00', '16:00'], ['18:00', '23:30']], // sábado
   ],
+  holidays: {
+    '10-15': { name: 'Feriado fechado', hours: [] }, // quinta
+    '10-16': { name: 'Feriado com horário especial', hours: [['12:00', '15:00']] }, // sexta
+    '2027-10-15': { name: 'Exceção de 2027', hours: [['12:00', '15:00']] }, // sexta
+  },
 };

@@ -1,4 +1,4 @@
-import type { RestaurantConfig } from '../../config/restaurant.js';
+import type { Holiday, OpeningWindow, RestaurantConfig } from '../../config/restaurant.js';
 
 // Funções puras (sem banco) para facilitar os testes unitários.
 
@@ -25,9 +25,24 @@ export function weekdayOf(date: string): number {
   return new Date(`${date}T12:00:00Z`).getUTCDay();
 }
 
+export function holidayOn(date: string, config: RestaurantConfig): Holiday | undefined {
+  return config.holidays[date] ?? config.holidays[date.slice(5)];
+}
+
+/** Funcionamento numa data: o feriado, se houver, vale no lugar do horário da semana. */
+export function openingWindowsOn(date: string, config: RestaurantConfig): readonly OpeningWindow[] {
+  return holidayOn(date, config)?.hours ?? config.openingHours[weekdayOf(date)] ?? [];
+}
+
+/** Nome do feriado em que a casa fecha, ou null se abre (ou se fecha por outro motivo). */
+export function closedHolidayName(date: string, config: RestaurantConfig): string | null {
+  const holiday = holidayOn(date, config);
+  return holiday && holiday.hours.length === 0 ? holiday.name : null;
+}
+
 /** Horários de início possíveis num dia: a reserva inteira precisa caber no horário de funcionamento. */
 export function generateSlots(date: string, config: RestaurantConfig): Date[] {
-  const windows = config.openingHours[weekdayOf(date)] ?? [];
+  const windows = openingWindowsOn(date, config);
   const durationMs = config.reservationDurationMinutes * MINUTE;
   const slots: Date[] = [];
   for (const [open, close] of windows) {
