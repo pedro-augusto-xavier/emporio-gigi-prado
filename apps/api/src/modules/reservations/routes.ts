@@ -74,6 +74,12 @@ function newReservationMessage(r: ReservationRow, config: RestaurantConfig): str
   ].join('\n');
 }
 
+/** Trava por dia: duas operações ao mesmo tempo não conseguem passar da lotação. */
+async function lockDay(tx: Db, startsAt: Date, config: RestaurantConfig): Promise<void> {
+  const lockKey = `reservations:${localDateOf(startsAt, config)}`;
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${lockKey}))`);
+}
+
 /** Reservas que ocupam lugar em algum momento entre `from` e `to`. */
 async function loadBookings(db: Db, from: Date, to: Date): Promise<BookedInterval[]> {
   return db
@@ -144,9 +150,7 @@ export const reservationRoutes: FastifyPluginAsync = async (app) => {
     const endsAt = reservationEnd(startsAt, config);
 
     const reservation = await app.db.transaction(async (tx) => {
-      // Trava por dia: duas reservas ao mesmo tempo não conseguem passar da lotação.
-      const lockKey = `reservations:${localDateOf(startsAt, config)}`;
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${lockKey}))`);
+      await lockDay(tx, startsAt, config);
 
       const booked = await loadBookings(tx, startsAt, endsAt);
       if (!hasRoom(config.seatCapacity, body.partySize, startsAt, endsAt, booked)) {
@@ -255,8 +259,24 @@ export const reservationRoutes: FastifyPluginAsync = async (app) => {
   app.patch('/admin/reservations/:id/status', staff, async (request) => {
     const { id } = uuidParam.parse(request.params);
     const { status } = z.object({ status: z.enum(reservationStatus.enumValues) }).parse(request.body);
-    const [updated] = await app.db.update(reservations).set({ status }).where(eq(reservations.id, id)).returning();
-    if (!updated) throw notFound('Reserva não encontrada');
+    const occupiesSeat = (s: string) => (BLOCKING_STATUSES as readonly string[]).includes(s);
+
+    const updated = await app.db.transaction(async (tx) => {
+      const [current] = await tx.select().from(reservations).where(eq(reservations.id, id)).limit(1);
+      if (!current) throw notFound('Reserva não encontrada');
+
+      // Voltar a ocupar lugar (ex.: cancelada -> confirmada) só se ainda couber gente no horário.
+      if (occupiesSeat(status) && !occupiesSeat(current.status)) {
+        await lockDay(tx, current.startsAt, config);
+        const booked = await loadBookings(tx, current.startsAt, current.endsAt);
+        if (!hasRoom(config.seatCapacity, current.partySize, current.startsAt, current.endsAt, booked)) {
+          throw conflict('NO_AVAILABILITY', 'Esse horário já está lotado, não dá para reativar a reserva');
+        }
+      }
+
+      const [row] = await tx.update(reservations).set({ status }).where(eq(reservations.id, id)).returning();
+      return row!;
+    });
     await audit(app.db, { actorId: request.user.sub, action: `status:${status}`, entity: 'reservation', entityId: id });
     return { id: updated.id, ...toPublicReservation(updated) };
   });
