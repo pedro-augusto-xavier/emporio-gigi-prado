@@ -17,6 +17,7 @@ import {
 } from '../adminApi';
 import { ApiError, formatTime } from '../api';
 import { Logo } from '../components/Logo';
+import { PhotoWall } from '../components/PhotoWall';
 import { ChevronIcon, WhatsAppIcon } from '../components/icons';
 
 /**
@@ -140,31 +141,23 @@ function LoginForm({ notice, onLogin }: { notice?: string; onLogin: (name: strin
   }
 
   const field =
-    'block h-14 w-full rounded-xl border border-madeira/25 bg-white px-4 text-lg outline-none focus:border-folha focus:ring-2 focus:ring-folha/25';
+    'block h-14 w-full rounded-xl bg-creme px-4 text-lg text-madeira outline-none focus:bg-white focus:ring-4 focus:ring-palha/50';
 
-  // Celular: a casa acesa no alto e o formulário embaixo. Computador: lado a lado, na altura toda.
+  // Os pratos da casa passam pela tela toda; o cartão muda de cor com as cores da comida.
+  // Tudo para quando alguém começa a digitar (veja .tela-viva no index.css).
   return (
-    <main className="flex min-h-svh flex-col bg-creme text-lg text-madeira lg:grid lg:grid-cols-[1.1fr_1fr]">
-      <div className="relative h-[calc(100svh-31rem)] max-h-[26rem] min-h-44 shrink-0 overflow-hidden bg-black text-creme lg:h-svh lg:max-h-none">
-        <img
-          src="/fotos/casa-fachada-noite.webp"
-          alt="O Empório à noite, com as luzes acesas e a lua no céu"
-          width={1054}
-          height={1400}
-          className="animate-aproxima size-full object-cover object-[50%_24%] lg:object-[50%_60%]"
-        />
-        <Logo className="absolute top-6 right-6 lg:top-10 lg:right-10" />
-      </div>
-
-      <div className="flex grow flex-col justify-center px-6 pt-8 pb-10 lg:px-16">
-        <form onSubmit={handleSubmit} aria-label="Entrar no painel" className="animate-sobe mx-auto w-full max-w-md">
-          <h1 className="font-serif text-5xl leading-none font-semibold tracking-tight lg:text-7xl">{greeting()}</h1>
+    <main className="tela-viva relative flex min-h-svh flex-col justify-end overflow-hidden bg-madeira-escura p-3 text-lg text-creme lg:flex-row lg:items-center lg:p-10 xl:pr-24">
+      <PhotoWall />
+      <div className="cores relative w-full rounded-3xl p-6 lg:w-[30rem] lg:p-12">
+        <form onSubmit={handleSubmit} aria-label="Entrar no painel" className="em-cascata">
+          <Logo className="w-fit text-palha" />
+          <h1 className="mt-5 font-serif text-6xl leading-none font-semibold tracking-tight lg:mt-10 lg:text-8xl">{greeting()}</h1>
           <p className="mt-3 lg:mt-5">
             Entre para ver as reservas de hoje, <span className="whitespace-nowrap">{dayTitle(todayInRestaurant()).toLowerCase()}.</span>
           </p>
-          {notice && <p className="mt-5 rounded-xl bg-palha px-4 py-3 text-base">{notice}</p>}
+          {notice && <p className="mt-5 rounded-xl bg-palha px-4 py-3 text-base text-madeira">{notice}</p>}
 
-          <label className="mt-7 block lg:mt-10">
+          <label className="mt-5 block lg:mt-8">
             <span className="mb-2 block text-base font-medium">E-mail</span>
             <input name="email" type="email" required autoComplete="username" inputMode="email" className={field} />
           </label>
@@ -184,18 +177,18 @@ function LoginForm({ notice, onLogin }: { notice?: string; onLogin: (name: strin
               type="button"
               onClick={() => setShowPassword((shown) => !shown)}
               aria-label={showPassword ? 'Esconder senha' : 'Mostrar senha'}
-              className="absolute inset-y-1 right-1 rounded-lg px-4 text-base font-medium text-folha-escura hover:bg-folha/10 focus-visible:outline-2 focus-visible:outline-folha"
+              className="absolute inset-y-1 right-1 rounded-lg px-4 text-base font-medium text-madeira hover:bg-madeira/10 focus-visible:outline-2 focus-visible:outline-madeira"
             >
               {showPassword ? 'Esconder' : 'Mostrar'}
             </button>
           </div>
 
           {error && (
-            <p role="alert" className="mt-5 rounded-xl bg-pessego/20 px-4 py-3 text-base font-medium text-[#7a2e1c]">
+            <p role="alert" className="mt-5 rounded-xl bg-[#fbe3da] px-4 py-3 text-base font-medium text-[#7a2e1c]">
               {error}
             </p>
           )}
-          <button type="submit" disabled={sending} className={`${primary} mt-7 w-full`}>
+          <button type="submit" disabled={sending} className={`${button} mt-6 w-full bg-palha text-madeira-escura hover:bg-white focus-visible:outline-palha!`}>
             {sending ? 'Entrando...' : 'Entrar'}
           </button>
         </form>

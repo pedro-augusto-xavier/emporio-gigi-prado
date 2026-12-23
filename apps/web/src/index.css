@@ -53,6 +53,62 @@ body {
   animation: aproxima 8s ease-out both;
 }
 
+/* Login do painel: mural de fotos andando e cartão que muda de cor (tomate, abóbora, vinho, folha).
+   Todas as cores mantêm contraste com o texto creme. */
+@keyframes mural {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes cores {
+  0%,
+  18%,
+  100% {
+    background-color: #a8321c;
+  }
+  25%,
+  43% {
+    background-color: #a04a08;
+  }
+  50%,
+  68% {
+    background-color: #74203f;
+  }
+  75%,
+  93% {
+    background-color: var(--color-folha-escura);
+  }
+}
+
+.mural {
+  height: max-content;
+  animation: mural 50s linear infinite;
+}
+
+.cores {
+  background-color: #a8321c;
+  animation: cores 28s ease-in-out infinite;
+}
+
+.em-cascata > * {
+  animation: sobe 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.em-cascata > :nth-child(2) {
+  animation-delay: 0.1s;
+}
+.em-cascata > :nth-child(3) {
+  animation-delay: 0.2s;
+}
+.em-cascata > :nth-child(n + 4) {
+  animation-delay: 0.3s;
+}
+
+/* Quem está digitando não precisa de nada se mexendo em volta. */
+.tela-viva:focus-within :is(.mural, .cores) {
+  animation-play-state: paused;
+}
+
 /* Esconde a barra de rolagem do carrossel (ele tem setas). */
 .sem-barra {
   scrollbar-width: none;
@@ -66,7 +122,10 @@ body {
     scroll-behavior: auto;
   }
   .animate-sobe,
-  .animate-aproxima {
+  .animate-aproxima,
+  .mural,
+  .cores,
+  .em-cascata > * {
     animation: none;
   }
 }
