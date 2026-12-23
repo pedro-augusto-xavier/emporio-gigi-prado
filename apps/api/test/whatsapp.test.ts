@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reservations, whatsappConversations, whatsappMessages } from '../src/db/schema.js';
 import { createWhatsAppSender, whatsappConfig } from '../src/modules/whatsapp/client.js';
+import { parseDay } from '../src/modules/whatsapp/dates.js';
 import { nationalPhone, parseOwnerPhones, phoneVariants } from '../src/modules/whatsapp/phone.js';
 import { createTestApp, testEnv, type TestContext } from './helpers.js';
 import { createFakeWhatsApp, optionsOf, OWNER, whatsappEnv, type Sender } from './whatsapp-helpers.js';
@@ -171,6 +172,101 @@ describe('reserva pelo bot', () => {
   });
 });
 
+describe('dia e horário digitados', () => {
+  const askDay = async (from: Sender = CUSTOMER) => {
+    await bot.write(from, 'menu');
+    await bot.tap(from, 'menu:reservar');
+  };
+  const chosen = async () => (await bot.ctx.db.select().from(whatsappConversations))[0]!;
+
+  // Hoje é quarta, 07/10/2026.
+  it.each([
+    ['hoje', '2026-10-07'],
+    ['Amanhã', '2026-10-08'],
+    ['sexta', '2026-10-09'],
+    ['Sexta-feira', '2026-10-09'],
+    ['no sábado', '2026-10-10'],
+    ['quarta', '2026-10-07'],
+    ['25/10', '2026-10-25'],
+    ['dia 25', '2026-10-25'],
+    ['dia 3', '2026-11-03'],
+  ])('dia "%s"', async (typed, date) => {
+    await askDay();
+    expect((await bot.write(CUSTOMER, typed))[0]!.text).toBe('Para quantas pessoas?');
+    expect(await chosen()).toMatchObject({ step: 'party', data: { date } });
+  });
+
+  it.each([
+    ['segunda', /Não abrimos segunda-feira, 12\/10\./],
+    ['15/10', /Não abrimos quinta-feira, 15\/10 \(Feriado fechado\)/],
+    ['25/12', /25\/12, não dá para reservar por aqui\. As reservas vão de 07\/10 a 05\/11/],
+    ['06/10', /As reservas vão de 07\/10/],
+  ])('dia "%s": explica e mostra a lista de novo', async (typed, reason) => {
+    await askDay();
+    // Entendeu o pedido, então não conta como mensagem não entendida.
+    for (let i = 0; i < 3; i++) {
+      const [why, days] = await bot.write(CUSTOMER, typed);
+      expect(why!.text).toMatch(reason);
+      expect(optionsOf(days)[0]!.id).toBe('date:2026-10-07');
+    }
+  });
+
+  it('hoje, depois que passou da hora: explica; e "quarta" vira a da semana que vem', async () => {
+    wait(13 * 60 * MINUTE); // 22:00
+    await askDay();
+    expect((await bot.write(CUSTOMER, 'hoje'))[0]!.text).toMatch(/As reservas vão de 08\/10/);
+    await bot.write(CUSTOMER, 'quarta');
+    expect((await chosen()).data.date).toBe('2026-10-14');
+  });
+
+  it.each(['31/02', '10/13', 'dia 40', 'qualquer dia'])('"%s" não é um dia', async (typed) => {
+    await askDay();
+    expect((await bot.write(CUSTOMER, typed))[0]!.text).toMatch(/Não entendi/);
+  });
+
+  it('na virada do ano, entende o mês e o ano certos', () => {
+    expect(parseDay('05/01', '2026-12-23', [])).toBe('2027-01-05');
+    expect(parseDay('dia 5', '2026-12-23', [])).toBe('2027-01-05');
+    expect(parseDay('dia 31', '2027-02-10', [])).toBe('2027-03-31');
+  });
+
+  it.each([
+    ['13h', '13:00'],
+    ['13:00', '13:00'],
+    ['13h30', '13:30'],
+    ['às 13', '13:00'],
+    ['Às 13:30h', '13:30'],
+  ])('horário "%s"', async (typed, time) => {
+    await askDay();
+    await bot.write(CUSTOMER, 'amanhã');
+    await bot.write(CUSTOMER, '2');
+    expect((await bot.write(CUSTOMER, typed))[0]!.text).toMatch(/Em nome de quem/);
+    expect((await chosen()).data.startsAt).toBe(new Date(`${DAY}T${time}:00-03:00`).toISOString());
+  });
+
+  it('horário lotado ou fora da grade: explica e mostra os livres', async () => {
+    await reserveOnSite({ startsAt: `${DAY}T13:00:00-03:00`, partySize: 6 });
+    await askDay();
+    await bot.write(CUSTOMER, 'amanhã');
+    await bot.write(CUSTOMER, '2');
+    for (const [typed, time] of [['13h', '13:00'], ['12h10', '12:10'], ['às 3', '03:00']] as const) {
+      const [why, times] = await bot.write(CUSTOMER, typed);
+      expect(why!.text).toContain(`Não há horário livre às ${time}`);
+      expect(optionsOf(times).length).toBeGreaterThan(0);
+    }
+    expect((await bot.write(CUSTOMER, '99h'))[0]!.text).toMatch(/Não entendi/);
+  });
+
+  it('para a dona, "hoje" e "amanhã" são o resumo, mesmo no meio de uma reserva', async () => {
+    await reserveOnSite();
+    await askDay(OWNER);
+    expect((await bot.write(OWNER, 'amanhã'))[0]!.text).toContain('Total: 1 reserva');
+    expect((await bot.write(OWNER, 'hoje'))[0]!.text).toContain('Nenhuma reserva');
+    // A reserva dela continua de onde parou.
+    expect((await bot.write(OWNER, 'sexta'))[0]!.text).toBe('Para quantas pessoas?');
+  });
+});
+
 describe('minha reserva', () => {
   async function openReservation(from: Sender, code: string) {
     await bot.write(from, 'menu');
@@ -218,9 +314,11 @@ describe('passar para uma pessoa', () => {
     expect(await bot.write(CUSTOMER, 'oi')).toHaveLength(2);
   });
 
-  it('duas mensagens sem entender passam para uma pessoa, e "menu" recomeça', async () => {
+  it('só a terceira mensagem seguida sem entender passa para uma pessoa, e "menu" recomeça', async () => {
     await bot.write(CUSTOMER, 'oi');
     expect((await bot.write(CUSTOMER, 'blá'))[0]!.text).toMatch(/Não entendi/);
+    expect((await bot.write(CUSTOMER, 'blá'))[0]!.text).toMatch(/Não entendi/);
+    expect(bot.notices).toEqual([]);
     expect((await bot.receive(CUSTOMER, { type: 'audio' }))[0]!.text).toMatch(/Uma pessoa/);
     expect(await bot.write(CUSTOMER, 'oi')).toEqual([]);
     expect(optionsOf((await bot.write(CUSTOMER, ' MENU! '))[0])).toHaveLength(4);
@@ -229,8 +327,20 @@ describe('passar para uma pessoa', () => {
   it('acertar no meio zera a contagem', async () => {
     await bot.write(CUSTOMER, 'oi');
     await bot.write(CUSTOMER, 'blá');
+    await bot.write(CUSTOMER, 'blá');
     await bot.write(CUSTOMER, 'reservar');
     expect((await bot.write(CUSTOMER, 'blá'))[0]!.text).toMatch(/Não entendi/);
+    expect((await bot.write(CUSTOMER, 'blá'))[0]!.text).toMatch(/Não entendi/);
+  });
+
+  it('sem o CallMeBot, não promete resposta: manda o link do restaurante', async () => {
+    await bot.ctx.close();
+    bot = await createFakeWhatsApp({ now: NOW, db: database.db, env: { CALLMEBOT_APIKEY: '' } });
+    await bot.write(CUSTOMER, 'oi');
+    const [handOff] = await bot.tap(CUSTOMER, 'menu:pessoa');
+    expect(handOff!.text).not.toMatch(/vai te responder/);
+    expect(handOff!.text).toContain('https://wa.me/5522992339210');
+    expect(bot.notices).toEqual([]);
   });
 });
 

@@ -4,7 +4,7 @@ import type { Db } from '../../db/client.js';
 import { whatsappConversations } from '../../db/schema.js';
 import { AppError } from '../../lib/errors.js';
 import { codeSchema, nameSchema } from '../../lib/validation.js';
-import { generateSlots, isWithinBookingWindow, localDateOf, weekdayOf } from '../reservations/availability.js';
+import { generateSlots, isWithinBookingWindow, localDateOf } from '../reservations/availability.js';
 import {
   canCancel,
   cancelReservation,
@@ -16,6 +16,7 @@ import {
   newReservationMessage,
 } from '../reservations/service.js';
 import type { Option, OutgoingMessage } from './client.js';
+import { dayLabel, parseDay, parseTime, whyNotBookable } from './dates.js';
 import { nationalPhone, phoneVariants } from './phone.js';
 
 const MINUTE = 60_000;
@@ -23,7 +24,8 @@ const DAY = 24 * 60 * MINUTE;
 const CONVERSATION_MS = 30 * MINUTE;
 /** Depois de passar para uma pessoa, o bot fica quieto por 12 horas. */
 const MUTED_MS = 12 * 60 * MINUTE;
-const MAX_MISSES = 2;
+/** Mensagens seguidas sem entender até passar para uma pessoa. */
+const MAX_MISSES = 3;
 const LIST_ROWS = 10;
 /** Limite de um texto no WhatsApp. */
 const TEXT_LIMIT = 4096;
@@ -81,6 +83,8 @@ interface Context {
   config: RestaurantConfig;
   now: Date;
   ownerPhones: string[];
+  /** A dona recebe os avisos (CallMeBot configurado)? Sem isso, ninguém saberia que há um cliente esperando. */
+  ownerAlerts: boolean;
 }
 
 interface Prompt {
@@ -107,8 +111,6 @@ const people = (n: number) => (n === 1 ? '1 pessoa' : `${n} pessoas`);
 const normalize = (value: string) =>
   oneLine(value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}:/ ]/gu, ' '));
 
-const WEEKDAYS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
-const dayLabel = (date: string) => `${WEEKDAYS[weekdayOf(date)]}, ${date.slice(8)}/${date.slice(5, 7)}`;
 const timeLabel = (instant: Date, config: RestaurantConfig) => formatWhen(instant, config).slice(-5);
 
 /** A lista do WhatsApp tem no máximo 10 linhas: o resto vai para "Ver mais". */
@@ -283,17 +285,21 @@ export async function handleTurn(ctx: Context, input: TurnInput): Promise<TurnRe
   async function handOff(reason: string): Promise<TurnResult> {
     replies.push(
       text(
-        `Uma pessoa do restaurante vai te responder. Se preferir, chame direto: https://wa.me/${contact.whatsapp}\n\n` +
-          'Para voltar ao atendimento automático, digite "menu".',
+        (ctx.ownerAlerts
+          ? `Uma pessoa do restaurante vai te responder. Se preferir, chame direto: https://wa.me/${contact.whatsapp}`
+          : `Para falar com uma pessoa, chame o restaurante neste WhatsApp: https://wa.me/${contact.whatsapp}`) +
+          '\n\nPara voltar ao atendimento automático, digite "menu".',
       ),
     );
     const phone = senderPhone ? `55${senderPhone}` : (input.phone ?? (data.phone && `55${data.phone}`));
-    notices.push(
-      [
-        `💬 Cliente esperando resposta no WhatsApp: ${reason}`,
-        phone ? `Responder: https://wa.me/${phone}` : 'O telefone não apareceu. O cliente recebeu o número do restaurante.',
-      ].join('\n'),
-    );
+    if (ctx.ownerAlerts) {
+      notices.push(
+        [
+          `💬 Cliente esperando resposta no WhatsApp: ${reason}`,
+          phone ? `Responder: https://wa.me/${phone}` : 'O telefone não apareceu. O cliente recebeu o número do restaurante.',
+        ].join('\n'),
+      );
+    }
     await save('muted', {});
     return done();
   }
@@ -348,9 +354,13 @@ export async function handleTurn(ctx: Context, input: TurnInput): Promise<TurnRe
       return goTo(data.next!, { phone: shared });
     }
 
-    case 'date':
-      if (!value) return notUnderstood();
-      return goTo('party', { phone: data.phone, date: value });
+    case 'date': {
+      const days = openDays(ctx);
+      const date = value ?? parseDay(typed, localDateOf(now, config), days);
+      if (!date) return notUnderstood();
+      if (!days.includes(date)) return goTo('date', { phone: data.phone }, whyNotBookable(date, days, config));
+      return goTo('party', { phone: data.phone, date });
+    }
 
     case 'party': {
       const typedNumber = /^(\d{1,3})( pessoas?)?$/.exec(typed)?.[1];
@@ -364,9 +374,13 @@ export async function handleTurn(ctx: Context, input: TurnInput): Promise<TurnRe
       return goTo('time', nextData);
     }
 
-    case 'time':
-      if (!value) return notUnderstood();
-      return goTo('name', { ...data, startsAt: value });
+    case 'time': {
+      const time = parseTime(typed);
+      const startsAt = value ?? prompt.options.find((o) => o.title === time)?.id.slice('time:'.length);
+      if (startsAt) return goTo('name', { ...data, startsAt });
+      if (!time) return notUnderstood();
+      return goTo('time', { ...data, page: 0 }, `Não há horário livre às ${time} nesse dia. Veja os que estão livres:`);
+    }
 
     case 'name': {
       const name = nameSchema.safeParse(content.kind === 'text' ? oneLine(content.text) : '');

@@ -26,6 +26,7 @@ function show(messages: OutgoingMessage[]) {
 console.log(`Simulador do bot. Escreva como se fosse o cliente; para tocar numa opção, digite o número dela.
   /dona       escrever do número da dona (teste "hoje" e "amanhã")
   /cliente    voltar para o cliente
+  /callmebot  ligar ou desligar os avisos para a dona
   /passar 31  adiantar o relógio, em minutos
   /sair`);
 
@@ -34,6 +35,7 @@ const ask = () => void process.stdout.write('\n> ');
 ask();
 for await (const line of terminal) {
   const typed = line.trim();
+  if (!process.stdin.isTTY) console.log(typed); // Conversa vinda de um arquivo: mostra o que foi escrito.
   const minutes = /^\/passar (\d+)$/.exec(typed)?.[1];
   const option = /^\d+$/.test(typed) ? options[Number(typed) - 1] : undefined;
 
@@ -42,6 +44,10 @@ for await (const line of terminal) {
     from = typed === '/dona' ? OWNER : CUSTOMER;
     options = [];
     console.log(`   Agora você escreve como ${typed.slice(1)}.`);
+  } else if (typed === '/callmebot') {
+    const { env } = bot.ctx.app;
+    env.CALLMEBOT_APIKEY = env.CALLMEBOT_APIKEY ? undefined : 'simulador';
+    console.log(`   CallMeBot ${env.CALLMEBOT_APIKEY ? 'configurado' : 'sem configurar'}.`);
   } else if (minutes) {
     bot.ctx.clock.now = new Date(bot.ctx.clock.now.getTime() + Number(minutes) * 60_000);
     console.log(`   Passaram ${minutes} minutos.`);

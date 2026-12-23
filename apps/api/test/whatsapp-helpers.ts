@@ -13,6 +13,9 @@ export const whatsappEnv = {
   WHATSAPP_APP_SECRET: APP_SECRET,
   WHATSAPP_VERIFY_TOKEN: 'verificacao-de-teste',
   WHATSAPP_OWNER_PHONES: '+55 (22) 99999-0000',
+  // Só para o bot saber que a dona recebe avisos: quem envia é o notify de mentira.
+  CALLMEBOT_PHONE: '+5522999990000',
+  CALLMEBOT_APIKEY: 'chave-de-teste',
 };
 
 /** Quem escreve: telefone, ID da Meta, ou os dois. */

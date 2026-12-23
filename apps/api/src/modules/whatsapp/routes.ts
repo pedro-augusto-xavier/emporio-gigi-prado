@@ -2,6 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { lte, sql } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import { whatsappConversations, whatsappMessages } from '../../db/schema.js';
+import { canNotify } from '../../lib/notify.js';
 import type { Recipient, WhatsAppConfig, WhatsAppSender } from './client.js';
 import { handleTurn, type IncomingContent, type TurnResult } from './conversation.js';
 
@@ -96,7 +97,13 @@ export function whatsappRoutes(whatsapp: WhatsAppConfig, send: WhatsAppSender): 
           // Uma mensagem por vez de cada pessoa: dois toques rápidos não se atropelam.
           await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`whatsapp:${key}`}))`);
           return handleTurn(
-            { db: tx, config: app.restaurant, now: app.now(), ownerPhones: whatsapp.ownerPhones },
+            {
+              db: tx,
+              config: app.restaurant,
+              now: app.now(),
+              ownerPhones: whatsapp.ownerPhones,
+              ownerAlerts: canNotify(app.env),
+            },
             { key, phone: message.from, content: readContent(message) },
           );
         });

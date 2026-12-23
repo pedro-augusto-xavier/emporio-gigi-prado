@@ -105,7 +105,7 @@ então não há problema de CORS e o cookie de sessão pode ser `SameSite=Strict
 - **LGPD de verdade:** o consentimento é gravado com a versão da política, há trilha de auditoria e a exclusão
   anonimiza os dados mantendo o histórico. Os detalhes estão em [docs/LGPD.md](docs/LGPD.md).
 
-**160 testes automatizados** (110 na API e 50 no site) rodam a cada push no GitHub Actions, junto com a checagem de
+**187 testes automatizados** (137 na API e 50 no site) rodam a cada push no GitHub Actions, junto com a checagem de
 tipos, o build e a construção da imagem Docker.
 
 ## Estrutura
@@ -131,7 +131,7 @@ Só precisa do **Node 22+**. Em desenvolvimento a API usa um PostgreSQL embutido
 npm install
 cp .env.example .env          # já vem pronto para desenvolvimento
 npm run db:seed -w apps/api   # cria o cardápio e um usuário admin
-npm test                      # roda os 160 testes
+npm test                      # roda os 187 testes
 ```
 
 Depois, em dois terminais:

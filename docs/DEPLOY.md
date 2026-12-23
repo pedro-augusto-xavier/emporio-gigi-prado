@@ -79,7 +79,8 @@ preenchidas. Os nomes dos menus da Meta mudam de vez em quando; estes são de de
   quem quer falar com uma pessoa (`contact.whatsapp` em `apps/api/src/config/restaurant.ts`).
 - **Token de longa duração**, de um *usuário do sistema* no portfólio empresarial, com `whatsapp_business_messaging` e
   `whatsapp_business_management`. O temporário para de funcionar em pouco tempo. Se o token novo tiver validade, anote a data.
-- **CallMeBot configurado**, senão a dona não fica sabendo que alguém espera resposta.
+- **CallMeBot configurado.** Sem ele a dona não recebe avisos, então o bot não promete resposta: só manda o link do
+  WhatsApp do restaurante.
 - **Custo:** cada número tem [mil respostas grátis por mês](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing);
   uma reserva gasta umas 8. Acima disso a Meta cobra por mensagem.
 - **Render free:** com a API dormindo, a primeira resposta pode demorar cerca de 1 minuto. A Meta reenvia o que não
