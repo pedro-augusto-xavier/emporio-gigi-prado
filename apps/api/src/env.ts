@@ -20,6 +20,13 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
+  // Mesma chave no site e na API: prova que o pedido veio pelo site, e só então o IP informado vale.
+  // Vazia, a API aceita qualquer X-Forwarded-For (bom só em desenvolvimento).
+  PROXY_SECRET: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined)
+    .refine((value) => !value || value.length >= 32, 'PROXY_SECRET precisa ter pelo menos 32 caracteres'),
   // Aviso de reserva nova no WhatsApp da dona (CallMeBot). Sem os dois, o aviso fica desligado.
   CALLMEBOT_PHONE: z.string().optional(),
   CALLMEBOT_APIKEY: z.string().optional(),

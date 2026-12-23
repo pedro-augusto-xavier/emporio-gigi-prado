@@ -23,6 +23,8 @@ services:
         sync: false
       - key: CORS_ORIGIN
         sync: false
+      - key: PROXY_SECRET
+        sync: false
       - key: CALLMEBOT_PHONE
         sync: false
       - key: CALLMEBOT_APIKEY

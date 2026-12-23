@@ -17,6 +17,7 @@ import { menuRoutes } from './modules/menu/routes.js';
 import { orderRoutes } from './modules/orders/routes.js';
 import { reservationRoutes } from './modules/reservations/routes.js';
 import { tableRoutes } from './modules/tables/routes.js';
+import { registerClientIp } from './plugins/client-ip.js';
 import { registerAuth } from './plugins/auth.js';
 
 export interface AppDeps {
@@ -64,6 +65,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   await app.register(helmet);
   await app.register(cors, { origin: env.CORS_ORIGIN, credentials: true });
+  registerClientIp(app, env.PROXY_SECRET);
   if (deps.rateLimit !== false) await app.register(rateLimit, { max: 300, timeWindow: '1 minute' });
   await app.register(cookie);
   await app.register(jwt, { secret: env.JWT_SECRET, sign: { expiresIn: '15m' } });

@@ -5,6 +5,8 @@
  */
 interface Env {
   API_URL: string;
+  /** Mesma chave do PROXY_SECRET da API (npx wrangler secret put PROXY_SECRET). */
+  PROXY_SECRET?: string;
 }
 
 export default {
@@ -18,6 +20,9 @@ export default {
     const ip = request.headers.get('cf-connecting-ip');
     if (ip) headers.set('x-forwarded-for', ip);
     else headers.delete('x-forwarded-for');
+    // Prova para a API que o IP acima foi escrito aqui, e não pelo visitante.
+    if (env.PROXY_SECRET) headers.set('x-gigi-proxy', env.PROXY_SECRET);
+    else headers.delete('x-gigi-proxy');
 
     return fetch(new URL(url.pathname + url.search, env.API_URL), {
       method: request.method,
