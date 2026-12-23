@@ -140,31 +140,48 @@ function LoginForm({ notice, onLogin }: { notice?: string; onLogin: (name: strin
   }
 
   const field =
-    'block h-14 w-full rounded-xl border border-madeira/25 bg-white px-4 text-lg outline-none focus:border-folha focus:ring-2 focus:ring-folha/25';
+    'block h-14 w-full rounded-xl bg-creme px-4 text-lg text-madeira outline-none focus:bg-white focus:ring-4 focus:ring-palha/50';
 
-  // Celular: a casa acesa no alto e o formulário embaixo. Computador: lado a lado, na altura toda.
+  // Celular: o salão no alto e o formulário embaixo. Computador: as fotos da casa de um lado e, do outro,
+  // o formulário no verde do Empório, como a capa de um cardápio.
   return (
-    <main className="flex min-h-svh flex-col bg-creme text-lg text-madeira lg:grid lg:grid-cols-[1.1fr_1fr]">
-      <div className="relative h-[calc(100svh-31rem)] max-h-[26rem] min-h-44 shrink-0 overflow-hidden bg-black text-creme lg:h-svh lg:max-h-none">
+    <main className="flex min-h-svh flex-col bg-folha-escura text-lg text-creme lg:grid lg:grid-cols-[1.15fr_1fr]">
+      <div className="h-[calc(100svh-35rem)] max-h-[26rem] min-h-24 shrink-0 lg:grid lg:h-svh lg:max-h-none lg:grid-cols-2 lg:grid-rows-[1.25fr_1fr] lg:gap-2">
         <img
-          src="/fotos/casa-fachada-noite.webp"
-          alt="O Empório à noite, com as luzes acesas e a lua no céu"
+          src="/fotos/salao-principal.webp"
+          alt="Salão do Empório, com lustres e mesas de madeira"
+          width={1280}
+          height={960}
+          className="size-full min-h-0 object-cover object-[50%_35%] lg:col-span-2"
+        />
+        <img
+          src="/fotos/casa-truta-cogumelos.webp"
+          alt="Truta com cogumelos e batatas"
           width={1054}
           height={1400}
-          className="animate-aproxima size-full object-cover object-[50%_24%] lg:object-[50%_60%]"
+          loading="lazy"
+          className="hidden size-full min-h-0 object-cover object-[50%_60%] lg:block"
         />
-        <Logo className="absolute top-6 right-6 lg:top-10 lg:right-10" />
+        <img
+          src="/fotos/casa-massa-camarao-molho.webp"
+          alt="Massa com camarões"
+          width={1054}
+          height={1400}
+          loading="lazy"
+          className="hidden size-full min-h-0 object-cover object-[50%_50%] lg:block"
+        />
       </div>
 
-      <div className="flex grow flex-col justify-center px-6 pt-8 pb-10 lg:px-16">
+      <div className="flex grow flex-col justify-center px-6 pt-7 pb-8 lg:px-16">
         <form onSubmit={handleSubmit} aria-label="Entrar no painel" className="animate-sobe mx-auto w-full max-w-md">
-          <h1 className="font-serif text-5xl leading-none font-semibold tracking-tight lg:text-7xl">{greeting()}</h1>
+          <Logo className="w-fit text-palha lg:mb-14 lg:origin-left lg:scale-150" />
+          <h1 className="mt-6 font-serif text-5xl leading-none font-semibold tracking-tight lg:text-7xl">{greeting()}</h1>
           <p className="mt-3 lg:mt-5">
             Entre para ver as reservas de hoje, <span className="whitespace-nowrap">{dayTitle(todayInRestaurant()).toLowerCase()}.</span>
           </p>
-          {notice && <p className="mt-5 rounded-xl bg-palha px-4 py-3 text-base">{notice}</p>}
+          {notice && <p className="mt-5 rounded-xl bg-palha px-4 py-3 text-base text-madeira">{notice}</p>}
 
-          <label className="mt-7 block lg:mt-10">
+          <label className="mt-6 block lg:mt-10">
             <span className="mb-2 block text-base font-medium">E-mail</span>
             <input name="email" type="email" required autoComplete="username" inputMode="email" className={field} />
           </label>
@@ -191,11 +208,11 @@ function LoginForm({ notice, onLogin }: { notice?: string; onLogin: (name: strin
           </div>
 
           {error && (
-            <p role="alert" className="mt-5 rounded-xl bg-pessego/20 px-4 py-3 text-base font-medium text-[#7a2e1c]">
+            <p role="alert" className="mt-5 rounded-xl bg-[#fbe3da] px-4 py-3 text-base font-medium text-[#7a2e1c]">
               {error}
             </p>
           )}
-          <button type="submit" disabled={sending} className={`${primary} mt-7 w-full`}>
+          <button type="submit" disabled={sending} className={`${button} mt-7 w-full bg-palha text-madeira-escura hover:bg-white focus-visible:outline-palha!`}>
             {sending ? 'Entrando...' : 'Entrar'}
           </button>
         </form>
