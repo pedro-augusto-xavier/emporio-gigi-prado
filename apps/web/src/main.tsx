@@ -10,7 +10,7 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <App />
     </BrowserRouter>
-    {/* Contador de visitas da Vercel (sem cookies). */}
-    <Analytics />
+    {/* Contador de visitas da Vercel (sem cookies). O painel da equipe não entra na conta. */}
+    <Analytics beforeSend={(event) => (new URL(event.url).pathname === '/admin' ? null : event)} />
   </StrictMode>,
 );

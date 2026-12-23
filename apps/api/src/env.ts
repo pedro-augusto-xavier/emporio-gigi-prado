@@ -31,6 +31,9 @@ const envSchema = z.object({
   if (env.JWT_SECRET.startsWith('troque')) {
     ctx.addIssue({ code: 'custom', path: ['JWT_SECRET'], message: 'Troque o JWT_SECRET de exemplo antes de ir para produção' });
   }
+  if (!env.COOKIE_SECURE) {
+    ctx.addIssue({ code: 'custom', path: ['COOKIE_SECURE'], message: 'Em produção use COOKIE_SECURE=true (cookie de login só por HTTPS)' });
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -199,4 +199,40 @@ describe('reservas', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json().status).toBe('seated');
   });
+
+  it('reativar reserva cancelada só se ainda couber gente', async () => {
+    const startsAt = '2026-10-14T19:00:00-03:00';
+    const setStatus = (id: string, status: string) =>
+      ctx.app.inject({
+        method: 'PATCH',
+        url: `/api/admin/reservations/${id}/status`,
+        headers: bearer(adminToken),
+        payload: { status },
+      });
+    const idOf = async (code: string) => {
+      const list = await ctx.app.inject({
+        method: 'GET',
+        url: '/api/admin/reservations?date=2026-10-14',
+        headers: bearer(adminToken),
+      });
+      return list.json().find((r: { code: string }) => r.code === code).id as string;
+    };
+
+    const small = await idOf((await reserve({ startsAt, partySize: 2 })).json().code);
+    expect((await setStatus(small, 'cancelled')).statusCode).toBe(200);
+
+    // Com a cancelada fora, um grupo de 6 lota o horário.
+    const big = await idOf((await reserve({ startsAt, partySize: 6 })).json().code);
+
+    const refused = await setStatus(small, 'confirmed');
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error).toBe('NO_AVAILABILITY');
+
+    // Quem já ocupa lugar muda de status sem conferir lotação de novo (confirmada -> chegou).
+    expect((await setStatus(big, 'seated')).statusCode).toBe(200);
+
+    // Liberou o salão: agora a reativação passa.
+    expect((await setStatus(big, 'cancelled')).statusCode).toBe(200);
+    expect((await setStatus(small, 'confirmed')).statusCode).toBe(200);
+  });
 });

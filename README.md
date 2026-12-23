@@ -35,6 +35,9 @@ então a reserva se confirma sozinha e chega no WhatsApp dela.
   Cada aba tem link próprio (`/cardapio?aba=cafe`).
 - **Página inicial:** especialidades da chef, bebidas, eventos e música ao vivo, galeria, avaliações reais do
   Tripadvisor, perguntas frequentes e mapa.
+- **Painel da equipe (`/admin`):** as reservas do dia em ordem de horário, feito para usar no celular durante o
+  serviço. Mostra o total de pessoas e quantas já chegaram, abre o WhatsApp do cliente e muda a situação da reserva
+  com um toque. Só entram admin e atendente.
 - **LGPD:** consentimento explícito, política de privacidade e, na API, exportação e exclusão (anonimização) dos
   dados do titular.
 - **Responsivo e acessível:** funciona do celular ao desktop, todas as imagens têm descrição e as animações
@@ -84,8 +87,8 @@ então não há problema de CORS e o cookie de sessão pode ser `SameSite=Strict
   as mesmas migrações de produção. Em desenvolvimento, a API também roda com esse banco embutido, então não é
   preciso instalar nada além do Node.
 - **Segurança:** senhas com scrypt; access token curto e refresh token rotativo em cookie `httpOnly`, com
-  **detecção de reuso** (um token roubado derruba todas as sessões); limite de tentativas no login; cabeçalhos de
-  segurança e validação de toda entrada com Zod.
+  **detecção de reuso** (um token roubado derruba todas as sessões); limite de tentativas no login por IP e por
+  conta; cabeçalhos de segurança e validação de toda entrada com Zod.
 - **Cardápio como código.** O cardápio fica em [apps/api/src/menu/cardapio.ts](apps/api/src/menu/cardapio.ts).
   Ao subir, a API compara um hash do arquivo com o que está no banco e, se mudou, atualiza tudo numa transação.
   Mudar um preço é editar uma linha e dar push.
@@ -94,7 +97,7 @@ então não há problema de CORS e o cookie de sessão pode ser `SameSite=Strict
 - **LGPD de verdade:** o consentimento é gravado com a versão da política, há trilha de auditoria e a exclusão
   anonimiza os dados mantendo o histórico. Os detalhes estão em [docs/LGPD.md](docs/LGPD.md).
 
-**91 testes automatizados** (65 na API e 26 no site) rodam a cada push no GitHub Actions, junto com a checagem de
+**130 testes automatizados** (81 na API e 49 no site) rodam a cada push no GitHub Actions, junto com a checagem de
 tipos, o build e a construção da imagem Docker.
 
 ## Estrutura
@@ -107,7 +110,7 @@ apps/
     drizzle/      migrações SQL geradas
     test/         testes de integração (PGlite) e de regras
   web/            site React
-    src/pages/    páginas (início, cardápio, privacidade)
+    src/pages/    páginas (início, cardápio, privacidade, painel)
     src/components/ seções da página inicial
 docs/             LGPD, deploy, identidade visual e prints
 ```
@@ -120,7 +123,7 @@ Só precisa do **Node 22+**. Em desenvolvimento a API usa um PostgreSQL embutido
 npm install
 cp .env.example .env          # já vem pronto para desenvolvimento
 npm run db:seed -w apps/api   # cria o cardápio e um usuário admin
-npm test                      # roda os 91 testes
+npm test                      # roda os 130 testes
 ```
 
 Depois, em dois terminais:
@@ -155,7 +158,6 @@ Regras de horário, feriados e lotação: [apps/api/src/config/restaurant.ts](ap
 
 ## Próximos passos
 
-- [ ] Reserva chegar automaticamente no celular da dona, sem depender do cliente apertar o botão
 - [ ] Perfil no Google e domínio próprio
 - [ ] Delivery: a API de pedidos já está pronta e testada, mas o restaurante decidiu não oferecer por enquanto
 

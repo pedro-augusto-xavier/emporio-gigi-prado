@@ -90,6 +90,24 @@ describe('auth', () => {
     expect(afterReuse.statusCode).toBe(401);
   });
 
+  it('dois usos simultâneos do mesmo refresh token contam como roubo', async () => {
+    const register = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/auth/register',
+      payload: { ...validRegistration, email: 'corrida@example.com' },
+    });
+    const refresh = (token: string) =>
+      ctx.app.inject({ method: 'POST', url: '/api/auth/refresh', cookies: { gigi_rt: token } });
+
+    const token = getRefreshCookie(register)!;
+    const results = await Promise.all([refresh(token), refresh(token)]);
+    expect(results.map((r) => r.statusCode).sort()).toEqual([200, 401]);
+
+    // A sessão de quem ganhou a corrida também cai: pode ter sido o ladrão.
+    const winner = results.find((r) => r.statusCode === 200)!;
+    expect((await refresh(getRefreshCookie(winner)!)).statusCode).toBe(401);
+  });
+
   it('logout invalida o refresh token', async () => {
     const register = await ctx.app.inject({
       method: 'POST',

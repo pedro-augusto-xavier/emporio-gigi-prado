@@ -33,10 +33,10 @@ function cookieOptions(app: FastifyInstance) {
 }
 
 /** Access token curto (15 min) no corpo + refresh token longo em cookie httpOnly. */
-export async function issueSession(app: FastifyInstance, reply: FastifyReply, user: UserRow) {
+export async function issueSession(app: FastifyInstance, reply: FastifyReply, user: UserRow, db: Db = app.db) {
   const refreshToken = generateRefreshToken();
   const expiresAt = new Date(app.now().getTime() + REFRESH_TTL_MS);
-  await app.db.insert(refreshTokens).values({ userId: user.id, tokenHash: sha256(refreshToken), expiresAt });
+  await db.insert(refreshTokens).values({ userId: user.id, tokenHash: sha256(refreshToken), expiresAt });
 
   reply.setCookie(REFRESH_COOKIE, refreshToken, { ...cookieOptions(app), expires: expiresAt });
   const accessToken = app.jwt.sign({ sub: user.id, role: user.role });
