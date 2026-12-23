@@ -64,3 +64,10 @@ export const defaultRestaurantConfig: RestaurantConfig = {
     '2028-04-14': { name: 'Sexta-feira Santa', hours: [] },
   },
 };
+
+/** Contatos que o bot do WhatsApp manda para o cliente. Iguais a apps/web/src/config.ts. */
+export const contact = {
+  siteUrl: 'https://emporio-gigi-prado.vercel.app',
+  /** Número em que uma pessoa responde. Não pode ser o mesmo número do bot. */
+  whatsapp: '5522992339210',
+};

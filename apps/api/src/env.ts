@@ -30,6 +30,13 @@ const envSchema = z.object({
   // Aviso de reserva nova no WhatsApp da dona (CallMeBot). Sem os dois, o aviso fica desligado.
   CALLMEBOT_PHONE: z.string().optional(),
   CALLMEBOT_APIKEY: z.string().optional(),
+  // Bot de reservas no WhatsApp (API oficial da Meta). Sem as quatro chaves, o bot fica desligado.
+  WHATSAPP_TOKEN: z.string().optional(),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
+  WHATSAPP_APP_SECRET: z.string().optional(),
+  WHATSAPP_VERIFY_TOKEN: z.string().optional(),
+  /** Quem pode pedir "hoje" e "amanhã" ao bot. Lista separada por vírgula. */
+  WHATSAPP_OWNER_PHONES: z.string().default(''),
 }).superRefine((env, ctx) => {
   if (env.NODE_ENV !== 'production') return;
   if (env.DATABASE_URL.startsWith('pglite:')) {

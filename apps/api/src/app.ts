@@ -17,6 +17,8 @@ import { menuRoutes } from './modules/menu/routes.js';
 import { orderRoutes } from './modules/orders/routes.js';
 import { reservationRoutes } from './modules/reservations/routes.js';
 import { tableRoutes } from './modules/tables/routes.js';
+import { createWhatsAppSender, whatsappConfig, type WhatsAppSender } from './modules/whatsapp/client.js';
+import { whatsappRoutes } from './modules/whatsapp/routes.js';
 import { registerClientIp } from './plugins/client-ip.js';
 import { registerAuth } from './plugins/auth.js';
 
@@ -30,6 +32,8 @@ export interface AppDeps {
   rateLimit?: boolean;
   /** Aviso para o celular da dona. Padrão: WhatsApp pelo CallMeBot. */
   notify?: Notifier;
+  /** Envio das respostas do bot. Padrão: API da Meta. */
+  sendWhatsApp?: WhatsAppSender;
   /** Destino dos logs. Só os testes trocam, para conferir o que é registrado. */
   logStream?: { write(line: string): void };
 }
@@ -41,6 +45,8 @@ declare module 'fastify' {
     restaurant: RestaurantConfig;
     now: () => Date;
     notify: Notifier;
+    /** O que ainda está rodando depois da resposta (mensagens do bot). */
+    backgroundTasks: Set<Promise<void>>;
   }
 }
 
@@ -73,6 +79,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.decorate('restaurant', deps.restaurant ?? defaultRestaurantConfig);
   app.decorate('now', deps.now ?? (() => new Date()));
   app.decorate('notify', deps.notify ?? createWhatsAppNotifier(env));
+  app.decorate('backgroundTasks', new Set<Promise<void>>());
 
   await app.register(helmet);
   await app.register(cors, { origin: env.CORS_ORIGIN, credentials: true });
@@ -108,6 +115,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     reply.status(404).send({ error: 'NOT_FOUND', message: 'Rota não encontrada' });
   });
 
+  const whatsapp = whatsappConfig(env);
+  if (!whatsapp && (env.WHATSAPP_TOKEN || env.WHATSAPP_PHONE_NUMBER_ID || env.WHATSAPP_APP_SECRET || env.WHATSAPP_VERIFY_TOKEN)) {
+    app.log.warn('Bot do WhatsApp desligado: faltam variáveis WHATSAPP_* (veja .env.example)');
+  }
+
   await app.register(
     async (api) => {
       api.get('/health', async () => {
@@ -120,6 +132,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       await api.register(tableRoutes);
       await api.register(reservationRoutes);
       await api.register(orderRoutes);
+      if (whatsapp) {
+        await api.register(whatsappRoutes(whatsapp, deps.sendWhatsApp ?? createWhatsAppSender(whatsapp)), {
+          prefix: '/webhooks/whatsapp',
+        });
+      }
     },
     { prefix: '/api' },
   );
