@@ -2,7 +2,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { consents, refreshTokens, users } from '../../db/schema.js';
-import { conflict, unauthorized } from '../../lib/errors.js';
+import { AppError, conflict, unauthorized } from '../../lib/errors.js';
 import { getDummyHash, hashPassword, verifyPassword } from '../../lib/password.js';
 import { sha256 } from '../../lib/tokens.js';
 import { emailSchema, nameSchema, passwordSchema, phoneSchema } from '../../lib/validation.js';
@@ -28,6 +28,15 @@ const loginBody = z.object({
 const strictRateLimit = { rateLimit: { max: 10, timeWindow: '1 minute' } };
 
 export const authRoutes: FastifyPluginAsync = async (app) => {
+  // Limite por conta, além do limite por IP: trocar (ou inventar) o IP não dá mais tentativas de senha.
+  const accountLimit = app.hasDecorator('createRateLimit')
+    ? app.createRateLimit({
+        max: 10,
+        timeWindow: '10 minutes',
+        keyGenerator: (request) => loginBody.parse(request.body).email,
+      })
+    : null;
+
   app.post('/register', { config: strictRateLimit }, async (request, reply) => {
     const body = registerBody.parse(request.body);
 
@@ -59,6 +68,12 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
   app.post('/login', { config: strictRateLimit }, async (request, reply) => {
     const body = loginBody.parse(request.body);
 
+    // Antes de conferir a senha: o hash é pesado, e a resposta é igual para e-mail que existe ou não.
+    const limit = await accountLimit?.(request);
+    if (limit && !limit.isAllowed && limit.isExceeded) {
+      throw new AppError(429, 'TOO_MANY_ATTEMPTS', 'Muitas tentativas de login. Espere 10 minutos e tente de novo.');
+    }
+
     const [user] = await app.db
       .select()
       .from(users)
@@ -89,21 +104,30 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
       throw unauthorized('Sessão expirada');
     }
 
-    // Token já usado sendo reapresentado = provável roubo. Derruba todas as sessões do usuário.
-    if (row.token.revokedAt) {
-      await revokeAllSessions(app.db, row.user.id, now);
-      clearSessionCookie(app, reply);
-      throw unauthorized('Sessão expirada');
-    }
-
     if (row.token.expiresAt <= now || row.user.deletedAt) {
       clearSessionCookie(app, reply);
       throw unauthorized('Sessão expirada');
     }
 
-    // Rotação: cada refresh token só vale uma vez.
-    await app.db.update(refreshTokens).set({ revokedAt: now }).where(eq(refreshTokens.id, row.token.id));
-    return issueSession(app, reply, row.user);
+    // Rotação: cada refresh token só vale uma vez. O "isNull" no update garante isso mesmo com dois
+    // pedidos simultâneos: só um consegue marcar o token como usado. A sessão nova nasce na mesma
+    // transação, para o pedido que perdeu a corrida já encontrá-la e derrubá-la.
+    const session = await app.db.transaction(async (tx) => {
+      const [rotated] = await tx
+        .update(refreshTokens)
+        .set({ revokedAt: now })
+        .where(and(eq(refreshTokens.id, row.token.id), isNull(refreshTokens.revokedAt)))
+        .returning({ id: refreshTokens.id });
+      return rotated ? issueSession(app, reply, row.user, tx) : null;
+    });
+
+    // Token já usado sendo reapresentado = provável roubo. Derruba todas as sessões do usuário.
+    if (!session) {
+      await revokeAllSessions(app.db, row.user.id, now);
+      clearSessionCookie(app, reply);
+      throw unauthorized('Sessão expirada');
+    }
+    return session;
   });
 
   app.post('/logout', async (request, reply) => {

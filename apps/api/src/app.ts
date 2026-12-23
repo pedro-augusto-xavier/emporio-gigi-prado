@@ -80,6 +80,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     if (error instanceof AppError) {
       return reply.status(error.statusCode).send({ error: error.code, message: error.message });
     }
+    // O plugin de limite responde em inglês, e esta mensagem aparece na tela.
+    if (error.statusCode === 429) {
+      return reply.status(429).send({ error: 'TOO_MANY_REQUESTS', message: 'Muitas tentativas. Espere um minuto e tente de novo.' });
+    }
     if (error.statusCode && error.statusCode < 500) {
       return reply.status(error.statusCode).send({ error: error.code ?? 'REQUEST_ERROR', message: error.message });
     }
