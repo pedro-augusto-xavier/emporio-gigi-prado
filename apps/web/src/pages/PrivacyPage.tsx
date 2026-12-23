@@ -4,7 +4,7 @@ import { restaurant, whatsappLink } from '../config';
 // TODO: rascunho baseado no que o sistema faz (docs/LGPD.md). Revisar com a Gigi
 // (e, se possível, com alguém da área jurídica) antes de publicar.
 // Se o texto mudar, atualize também POLICY_VERSION em apps/api/src/modules/auth/session.ts.
-const UPDATED_AT = '05/10/2026';
+const UPDATED_AT = '23/12/2026';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -23,8 +23,8 @@ export function PrivacyPage() {
       <p className="mt-3 text-sm text-madeira/70">Atualizada em {UPDATED_AT}</p>
 
       <p className="mt-8 text-lg leading-relaxed">
-        Levamos seus dados a sério. Aqui explicamos, de forma simples, quais informações pedimos no site, para que elas
-        servem e quais são os seus direitos, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018).
+        Levamos seus dados a sério. Aqui explicamos, de forma simples, quais informações pedimos no site e no WhatsApp, para
+        que elas servem e quais são os seus direitos, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018).
       </p>
 
       <Section title="Quais dados coletamos">
@@ -32,6 +32,10 @@ export function PrivacyPage() {
           <li>
             <strong>Na reserva:</strong> nome, telefone, e-mail (se você informar), dia, horário, número de pessoas e
             observações.
+          </li>
+          <li>
+            <strong>Na reserva pelo WhatsApp:</strong> nome, telefone, dia, horário e número de pessoas. As respostas que
+            você dá durante a conversa valem por 30 minutos e são apagadas depois; só a reserva fica guardada.
           </li>
           <li>
             <strong>Se você criar uma conta:</strong> nome, e-mail, telefone e senha. A senha é guardada de forma
@@ -53,6 +57,10 @@ export function PrivacyPage() {
         <p>
           Quando você reserva, nome, telefone e detalhes da reserva são enviados ao WhatsApp do restaurante por um
           serviço de mensagens (CallMeBot), só para avisar a equipe da sua reserva.
+        </p>
+        <p>
+          Se você usa nosso atendimento automático no WhatsApp, as mensagens passam pela Meta, a empresa dona do
+          WhatsApp. Quando você precisa falar com uma pessoa, seu telefone é enviado à equipe do mesmo jeito.
         </p>
         <p>Não vendemos nem compartilhamos seus dados com outras empresas para fins de propaganda.</p>
       </Section>
