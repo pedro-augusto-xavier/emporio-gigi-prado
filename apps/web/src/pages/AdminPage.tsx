@@ -56,6 +56,14 @@ function dayTitle(date: string): string {
   return `${name.charAt(0).toUpperCase()}${name.slice(1)}, ${day}/${month}`;
 }
 
+const hourInRestaurant = new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' });
+
+function greeting(): string {
+  const hour = Number(hourInRestaurant.format(new Date()));
+  if (hour >= 5 && hour < 12) return 'Bom dia';
+  return hour >= 12 && hour < 18 ? 'Boa tarde' : 'Boa noite';
+}
+
 /** Página fora do Google: além do cabeçalho X-Robots-Tag (vercel.json), a meta tag. */
 function useNoIndex() {
   useEffect(() => {
@@ -83,6 +91,10 @@ export function AdminPage() {
     setAuth({ status: 'out' });
   }
 
+  if (auth.status === 'out') {
+    return <LoginForm notice={auth.notice} onLogin={(name) => setAuth({ status: 'in', name })} />;
+  }
+
   return (
     <div className="min-h-screen bg-creme text-lg text-madeira">
       <header className="border-b border-madeira/10">
@@ -101,7 +113,6 @@ export function AdminPage() {
       </header>
 
       {auth.status === 'checking' && <p className="mt-12 text-center text-madeira/70">Abrindo o painel...</p>}
-      {auth.status === 'out' && <LoginForm notice={auth.notice} onLogin={(name) => setAuth({ status: 'in', name })} />}
       {auth.status === 'in' && (
         <DayView onExpired={() => setAuth({ status: 'out', notice: 'Sua sessão acabou. Entre de novo, por favor.' })} />
       )}
@@ -112,6 +123,7 @@ export function AdminPage() {
 function LoginForm({ notice, onLogin }: { notice?: string; onLogin: (name: string) => void }) {
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -128,33 +140,66 @@ function LoginForm({ notice, onLogin }: { notice?: string; onLogin: (name: strin
   }
 
   const field =
-    'mt-2 block h-14 w-full rounded-xl border border-madeira/20 bg-white px-4 text-lg outline-none focus:border-folha focus:ring-2 focus:ring-folha/25';
+    'block h-14 w-full rounded-xl border border-madeira/25 bg-white px-4 text-lg outline-none focus:border-folha focus:ring-2 focus:ring-folha/25';
 
+  // Celular: a casa acesa no alto e o formulário embaixo. Computador: lado a lado, na altura toda.
   return (
-    <main className="mx-auto max-w-xl px-4 pt-10 pb-16">
-      <form onSubmit={handleSubmit} aria-label="Entrar no painel" className={`${panel} p-6`}>
-        <h1 className="font-serif text-[2rem] leading-tight font-semibold">Reservas do dia</h1>
-        <p className="mt-1 text-base text-madeira/75">Entre com o e-mail e a senha da equipe.</p>
-        {notice && <p className="mt-5 rounded-xl bg-palha px-4 py-3 text-base">{notice}</p>}
+    <main className="flex min-h-svh flex-col bg-creme text-lg text-madeira lg:grid lg:grid-cols-[1.1fr_1fr]">
+      <div className="relative h-[calc(100svh-31rem)] max-h-[26rem] min-h-44 shrink-0 overflow-hidden bg-black text-creme lg:h-svh lg:max-h-none">
+        <img
+          src="/fotos/casa-fachada-noite.webp"
+          alt="O Empório à noite, com as luzes acesas e a lua no céu"
+          width={1054}
+          height={1400}
+          className="animate-aproxima size-full object-cover object-[50%_24%] lg:object-[50%_60%]"
+        />
+        <Logo className="absolute top-6 right-6 lg:top-10 lg:right-10" />
+      </div>
 
-        <label className="mt-6 block">
-          <span className="text-base font-medium">E-mail</span>
-          <input name="email" type="email" required autoComplete="username" inputMode="email" className={field} />
-        </label>
-        <label className="mt-4 block">
-          <span className="text-base font-medium">Senha</span>
-          <input name="password" type="password" required autoComplete="current-password" className={field} />
-        </label>
-
-        {error && (
-          <p role="alert" className="mt-5 rounded-xl bg-pessego/20 px-4 py-3 text-base font-medium text-[#7a2e1c]">
-            {error}
+      <div className="flex grow flex-col justify-center px-6 pt-8 pb-10 lg:px-16">
+        <form onSubmit={handleSubmit} aria-label="Entrar no painel" className="animate-sobe mx-auto w-full max-w-md">
+          <h1 className="font-serif text-5xl leading-none font-semibold tracking-tight lg:text-7xl">{greeting()}</h1>
+          <p className="mt-3 lg:mt-5">
+            Entre para ver as reservas de hoje, <span className="whitespace-nowrap">{dayTitle(todayInRestaurant()).toLowerCase()}.</span>
           </p>
-        )}
-        <button type="submit" disabled={sending} className={`${primary} mt-6 w-full`}>
-          {sending ? 'Entrando...' : 'Entrar'}
-        </button>
-      </form>
+          {notice && <p className="mt-5 rounded-xl bg-palha px-4 py-3 text-base">{notice}</p>}
+
+          <label className="mt-7 block lg:mt-10">
+            <span className="mb-2 block text-base font-medium">E-mail</span>
+            <input name="email" type="email" required autoComplete="username" inputMode="email" className={field} />
+          </label>
+          <label htmlFor="senha" className="mt-4 mb-2 block text-base font-medium">
+            Senha
+          </label>
+          <div className="relative">
+            <input
+              id="senha"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              required
+              autoComplete="current-password"
+              className={`${field} pr-28`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((shown) => !shown)}
+              aria-label={showPassword ? 'Esconder senha' : 'Mostrar senha'}
+              className="absolute inset-y-1 right-1 rounded-lg px-4 text-base font-medium text-folha-escura hover:bg-folha/10 focus-visible:outline-2 focus-visible:outline-folha"
+            >
+              {showPassword ? 'Esconder' : 'Mostrar'}
+            </button>
+          </div>
+
+          {error && (
+            <p role="alert" className="mt-5 rounded-xl bg-pessego/20 px-4 py-3 text-base font-medium text-[#7a2e1c]">
+              {error}
+            </p>
+          )}
+          <button type="submit" disabled={sending} className={`${primary} mt-7 w-full`}>
+            {sending ? 'Entrando...' : 'Entrar'}
+          </button>
+        </form>
+      </div>
     </main>
   );
 }
