@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "emporio-gigi-prado",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": { "API_URL": "https://gigi-api.onrender.com" }
+}

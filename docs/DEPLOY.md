@@ -65,3 +65,17 @@ npm run dev:api
    apaga ou renomeia coluna vai em dois deploys. Para dado perdido, o Neon free
    restaura até 6 horas atrás (o que foi gravado depois se perde).
 4. Confira `/api/health` e faça uma reserva de teste.
+
+## Trocar o site da Vercel pelo Cloudflare (preparado, ainda não está no ar)
+
+O plano grátis da Vercel (Hobby) não aceita uso comercial; o do Cloudflare aceita. A API e o banco não mudam.
+O que roda: `apps/web/wrangler.jsonc` (configuração) e `apps/web/cloudflare/worker.ts` (repassa `/api/*` ao Render).
+
+1. Painel do Cloudflare → *Workers & Pages* → *Create* → importar este repositório.
+   - Build command: `npm ci && npm run build -w apps/web`
+   - Deploy command: `npx wrangler deploy --config apps/web/wrangler.jsonc`
+2. Testar no endereço `*.workers.dev`: abrir `/cardapio` direto e fazer uma reserva de teste
+   (é a API real: cancele depois).
+3. Só então trocar o endereço do site em `apps/web/index.html`, `robots.txt`, `sitemap.xml` e no
+   `CORS_ORIGIN` do Render, e tirar o Vercel Analytics (`main.tsx` e o texto da página de privacidade).
+4. Deixar a Vercel redirecionando para o endereço novo, para não quebrar links e o Google.
