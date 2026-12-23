@@ -38,6 +38,9 @@ então a reserva se confirma sozinha e chega no WhatsApp dela.
 - **Painel da equipe (`/admin`):** as reservas do dia em ordem de horário, feito para usar no celular durante o
   serviço. Mostra o total de pessoas e quantas já chegaram, abre o WhatsApp do cliente e muda a situação da reserva
   com um toque. Só entram admin e atendente.
+- **Bot no WhatsApp (pronto, ainda não ligado):** o cliente reserva, consulta e cancela por menus e botões, com as
+  mesmas regras do site. A dona manda "hoje" ou "amanhã" e recebe a lista de reservas. Quando o bot não resolve, ele
+  chama uma pessoa e fica quieto por 12 horas.
 - **LGPD:** consentimento explícito, política de privacidade e, na API, exportação e exclusão (anonimização) dos
   dados do titular.
 - **Responsivo e acessível:** funciona do celular ao desktop, todas as imagens têm descrição e as animações
@@ -71,6 +74,8 @@ flowchart LR
     V -- "/api/* (rewrite)" --> R["Render<br/>API Fastify em Docker"]
     R --> N[("Neon<br/>PostgreSQL")]
     U -. "aviso da reserva" .-> W([WhatsApp do restaurante])
+    U -- "conversa com o bot" --> M["Meta<br/>WhatsApp Cloud API"]
+    M -- "webhook assinado" --> R
 ```
 
 O site repassa `/api/*` para a API pela própria Vercel. Para o navegador, site e API ficam no mesmo endereço,
@@ -83,6 +88,9 @@ então não há problema de CORS e o cookie de sessão pode ser `SameSite=Strict
   de chegada.
 - **Sem reserva duplicada.** Um *advisory lock* do Postgres por dia impede que dois clientes peguem o último lugar
   ao mesmo tempo. Há um teste que dispara 5 reservas simultâneas e confere que só as que cabem passam.
+- **Bot com a API oficial do WhatsApp.** O webhook confere a assinatura HMAC de cada pedido, descarta mensagem
+  repetida pelo ID e responde 200 antes de processar. O estado da conversa fica no Postgres, com telefone embaralhado,
+  e site e bot chamam a [mesma função de reserva](apps/api/src/modules/reservations/service.ts).
 - **Testes com banco de verdade, sem Docker.** Os testes de integração sobem um PostgreSQL em memória (PGlite) com
   as mesmas migrações de produção. Em desenvolvimento, a API também roda com esse banco embutido, então não é
   preciso instalar nada além do Node.
@@ -97,7 +105,7 @@ então não há problema de CORS e o cookie de sessão pode ser `SameSite=Strict
 - **LGPD de verdade:** o consentimento é gravado com a versão da política, há trilha de auditoria e a exclusão
   anonimiza os dados mantendo o histórico. Os detalhes estão em [docs/LGPD.md](docs/LGPD.md).
 
-**133 testes automatizados** (83 na API e 50 no site) rodam a cada push no GitHub Actions, junto com a checagem de
+**160 testes automatizados** (110 na API e 50 no site) rodam a cada push no GitHub Actions, junto com a checagem de
 tipos, o build e a construção da imagem Docker.
 
 ## Estrutura
@@ -105,7 +113,7 @@ tipos, o build e a construção da imagem Docker.
 ```text
 apps/
   api/            API Fastify
-    src/modules/  auth, me (LGPD), menu, reservations, orders, tables
+    src/modules/  auth, me (LGPD), menu, reservations, orders, tables, whatsapp (bot)
     src/db/       schema, migrações, seed
     drizzle/      migrações SQL geradas
     test/         testes de integração (PGlite) e de regras
@@ -123,7 +131,7 @@ Só precisa do **Node 22+**. Em desenvolvimento a API usa um PostgreSQL embutido
 npm install
 cp .env.example .env          # já vem pronto para desenvolvimento
 npm run db:seed -w apps/api   # cria o cardápio e um usuário admin
-npm test                      # roda os 133 testes
+npm test                      # roda os 160 testes
 ```
 
 Depois, em dois terminais:
@@ -131,6 +139,12 @@ Depois, em dois terminais:
 ```bash
 npm run dev:api               # API em http://localhost:3333
 npm run dev:web               # site em http://localhost:5173
+```
+
+Para conversar com o bot no terminal, sem conta na Meta e sem mexer em nenhum banco:
+
+```bash
+npm run bot:sim -w apps/api
 ```
 
 Para zerar o banco de desenvolvimento, **pare a API**, apague `apps/api/.data` e rode o seed de novo.
@@ -150,6 +164,7 @@ O passo a passo de publicação está em [docs/DEPLOY.md](docs/DEPLOY.md).
 | GET | `/api/me/reservations` | logado |
 | * | `/api/admin/menu/*` · `/api/admin/tables` | admin (atendente: só disponibilidade) |
 | GET / PATCH | `/api/admin/reservations?date=` · `/:id/status` | admin, atendente |
+| GET / POST | `/api/webhooks/whatsapp` | Meta (token e assinatura) |
 | * | `/api/orders` · `/api/admin/orders` | pronto na API, desativado no site |
 
 Regras de horário, feriados e lotação: [apps/api/src/config/restaurant.ts](apps/api/src/config/restaurant.ts).
@@ -158,6 +173,7 @@ Regras de horário, feriados e lotação: [apps/api/src/config/restaurant.ts](ap
 
 ## Próximos passos
 
+- [ ] Ligar o bot do WhatsApp num número próprio ([passo a passo](docs/DEPLOY.md#bot-do-whatsapp))
 - [ ] Perfil no Google e domínio próprio
 - [ ] Delivery: a API de pedidos já está pronta e testada, mas o restaurante decidiu não oferecer por enquanto
 

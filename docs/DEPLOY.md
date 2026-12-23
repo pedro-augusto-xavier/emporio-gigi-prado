@@ -54,6 +54,41 @@ contariam como um só até a Vercel publicar de novo.
 
 Para trocar a chave: apague no Render, troque na Vercel e publique, e só então ponha a nova no Render.
 
+## Bot do WhatsApp
+
+O bot só liga com `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET` e `WHATSAPP_VERIFY_TOKEN`
+preenchidas. Os nomes dos menus da Meta mudam de vez em quando; estes são de dezembro de 2026.
+
+### Testar com o número de teste da Meta
+
+1. Em [developers.facebook.com](https://developers.facebook.com), crie um app com o caso de uso do WhatsApp.
+2. Em **WhatsApp → Configuração da API**: gere o token temporário, copie o **ID do número de telefone** de teste e
+   adicione o seu celular à lista de destinatários.
+3. Em **Configurações do app → Básico**, copie a **chave secreta do app**.
+4. Preencha o `.env` do seu computador (o `WHATSAPP_VERIFY_TOKEN` é você quem inventa) e rode `npm run dev:api`.
+5. A Meta precisa de um endereço HTTPS que chegue ao seu computador. Um túnel resolve, por exemplo
+   `cloudflared tunnel --url http://localhost:3333`. Enquanto ele estiver aberto, a API local fica na internet:
+   feche ao terminar.
+6. Em **WhatsApp → Configuração → Webhook**: URL `https://SEU-TUNEL/api/webhooks/whatsapp` e o mesmo token de
+   verificação. Depois de verificar, assine o campo **messages**.
+7. Mande "oi" do seu celular para o número de teste.
+
+### Antes de usar de verdade
+
+- **Número só para o bot.** O número atual do restaurante continua no aplicativo, porque é para ele que o bot manda
+  quem quer falar com uma pessoa (`contact.whatsapp` em `apps/api/src/config/restaurant.ts`).
+- **Token de longa duração**, de um *usuário do sistema* no portfólio empresarial, com `whatsapp_business_messaging` e
+  `whatsapp_business_management`. O temporário para de funcionar em pouco tempo. Se o token novo tiver validade, anote a data.
+- **CallMeBot configurado**, senão a dona não fica sabendo que alguém espera resposta.
+- **Custo:** cada número tem [mil respostas grátis por mês](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing);
+  uma reserva gasta umas 8. Acima disso a Meta cobra por mensagem.
+- **Render free:** com a API dormindo, a primeira resposta pode demorar cerca de 1 minuto. A Meta reenvia o que não
+  foi entregue.
+- As variáveis vão em Render → `gigi-api` → *Environment*, e o webhook passa a apontar para
+  `https://gigi-api.onrender.com/api/webhooks/whatsapp` (direto na API, sem passar pelo site).
+
+Para desligar o bot, apague `WHATSAPP_TOKEN` no Render.
+
 ## Rodando em outro computador
 
 O git guarda o **código** e a **estrutura do banco** (migrações em `apps/api/drizzle/`), nunca os dados.
