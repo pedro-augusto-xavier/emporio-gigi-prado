@@ -56,9 +56,15 @@ export interface Slot {
   available: boolean;
 }
 
+export interface Availability {
+  slots: Slot[];
+  /** Nome do feriado, quando a casa fecha nesse dia. */
+  closedHoliday?: string | null;
+}
+
 export function fetchAvailability(date: string, partySize: number, signal?: AbortSignal) {
   const query = new URLSearchParams({ date, partySize: String(partySize) });
-  return request<{ slots: Slot[] }>(`/api/reservations/availability?${query}`, { signal }).then((r) => r.slots);
+  return request<Availability>(`/api/reservations/availability?${query}`, { signal });
 }
 
 export interface NewReservation {

@@ -1,6 +1,13 @@
 /** Faixa de funcionamento no formato "HH:MM" (horário local do restaurante). */
 export type OpeningWindow = readonly [start: string, end: string];
 
+export interface Holiday {
+  /** Nome que aparece para o cliente, ex: "Natal". */
+  name: string;
+  /** Horário especial do dia. Lista vazia = fechado. */
+  hours: readonly OpeningWindow[];
+}
+
 export interface RestaurantConfig {
   /** Brasil não tem horário de verão desde 2019, então um offset fixo basta. */
   utcOffset: string;
@@ -15,6 +22,11 @@ export interface RestaurantConfig {
   maxPartySize: number;
   /** Índice = dia da semana (0 = domingo). Lista vazia = fechado. */
   openingHours: readonly (readonly OpeningWindow[])[];
+  /**
+   * Feriados: valem no lugar do horário normal da semana.
+   * Chave "MM-DD" repete todo ano; "AAAA-MM-DD" vale só naquele dia (e ganha da outra).
+   */
+  holidays: Readonly<Record<string, Holiday>>;
 }
 
 export const defaultRestaurantConfig: RestaurantConfig = {
@@ -36,4 +48,20 @@ export const defaultRestaurantConfig: RestaurantConfig = {
     [['11:00', '19:00']], // sexta
     [['10:00', '19:00']], // sábado
   ],
+  // Feriados nacionais, todos fechados até a Gigi confirmar. TODO: confirmar com a Gigi.
+  // Abre no feriado? Apague a linha (horário normal) ou preencha hours, ex: [['11:00', '16:00']].
+  holidays: {
+    '01-01': { name: 'Ano Novo', hours: [] },
+    '04-21': { name: 'Tiradentes', hours: [] },
+    '05-01': { name: 'Dia do Trabalho', hours: [] },
+    '09-07': { name: 'Independência', hours: [] },
+    '10-12': { name: 'Nossa Senhora Aparecida', hours: [] },
+    '11-02': { name: 'Finados', hours: [] },
+    '11-15': { name: 'Proclamação da República', hours: [] },
+    '11-20': { name: 'Consciência Negra', hours: [] },
+    '12-25': { name: 'Natal', hours: [] },
+    // Muda de data todo ano: acrescentar os próximos.
+    '2027-03-26': { name: 'Sexta-feira Santa', hours: [] },
+    '2028-04-14': { name: 'Sexta-feira Santa', hours: [] },
+  },
 };

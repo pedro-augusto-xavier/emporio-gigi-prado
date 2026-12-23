@@ -149,7 +149,7 @@ O passo a passo de publicação está em [docs/DEPLOY.md](docs/DEPLOY.md).
 | GET / PATCH | `/api/admin/reservations?date=` · `/:id/status` | admin, atendente |
 | * | `/api/orders` · `/api/admin/orders` | pronto na API, desativado no site |
 
-Regras de horário e lotação: [apps/api/src/config/restaurant.ts](apps/api/src/config/restaurant.ts).
+Regras de horário, feriados e lotação: [apps/api/src/config/restaurant.ts](apps/api/src/config/restaurant.ts).
 
 </details>
 

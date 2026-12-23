@@ -10,6 +10,7 @@ import { generateCode } from '../../lib/tokens.js';
 import { emailSchema, nameSchema, phoneSchema, uuidParam } from '../../lib/validation.js';
 import { getOptionalUser } from '../../plugins/auth.js';
 import {
+  closedHolidayName,
   generateSlots,
   isSlotStart,
   isWithinBookingWindow,
@@ -112,7 +113,14 @@ export const reservationRoutes: FastifyPluginAsync = async (app) => {
         available: hasRoom(config.seatCapacity, query.partySize, slot, reservationEnd(slot, config), booked),
       }));
 
-    return { date: query.date, partySize: query.partySize, maxPartySize: config.maxPartySize, slots };
+    return {
+      date: query.date,
+      partySize: query.partySize,
+      maxPartySize: config.maxPartySize,
+      /** Nome do feriado, quando a casa fecha nesse dia. */
+      closedHoliday: closedHolidayName(query.date, config),
+      slots,
+    };
   });
 
   /** Qualquer pessoa pode reservar, com ou sem conta. */
@@ -129,6 +137,10 @@ export const reservationRoutes: FastifyPluginAsync = async (app) => {
         'PARTY_TOO_LARGE',
         `Para grupos com mais de ${config.maxPartySize} pessoas, fale com a gente pelo WhatsApp`,
       );
+    }
+    const closedHoliday = closedHolidayName(localDateOf(body.startsAt, config), config);
+    if (closedHoliday) {
+      throw badRequest('CLOSED_HOLIDAY', `Não abrimos neste dia (${closedHoliday}). Escolha outro dia, por favor`);
     }
     if (!isSlotStart(body.startsAt, config)) {
       throw badRequest('INVALID_SLOT', 'Horário fora do funcionamento ou fora da grade de horários');
