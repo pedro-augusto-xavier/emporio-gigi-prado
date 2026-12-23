@@ -30,6 +30,8 @@ export interface AppDeps {
   rateLimit?: boolean;
   /** Aviso para o celular da dona. Padrão: WhatsApp pelo CallMeBot. */
   notify?: Notifier;
+  /** Destino dos logs. Só os testes trocam, para conferir o que é registrado. */
+  logStream?: { write(line: string): void };
 }
 
 declare module 'fastify' {
@@ -48,12 +50,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     trustProxy: true,
     logger:
-      env.NODE_ENV === 'test'
+      env.NODE_ENV === 'test' && !deps.logStream
         ? false
         : {
             level: env.NODE_ENV === 'production' ? 'info' : 'debug',
             // Nunca registrar credenciais ou cookies nos logs.
             redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+            // Sem a parte depois do "?": ela pode levar telefone (consulta de reserva) ou senha (webhook da Meta).
+            serializers: {
+              req: (request) => ({
+                method: request.method,
+                url: request.url?.split('?')[0],
+                remoteAddress: request.ip,
+              }),
+            },
+            ...(deps.logStream ? { stream: deps.logStream } : {}),
           },
   });
 

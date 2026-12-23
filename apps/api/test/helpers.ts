@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import type { FastifyInstance } from 'fastify';
-import { buildApp } from '../src/app.js';
+import { buildApp, type AppDeps } from '../src/app.js';
 import type { RestaurantConfig } from '../src/config/restaurant.js';
 import type { Db } from '../src/db/client.js';
 import { migrationsFolder } from '../src/db/migrate.js';
@@ -28,7 +28,14 @@ export interface TestContext {
 
 /** Sobe a API com um Postgres de verdade rodando em memória (PGlite), já com as migrações. */
 export async function createTestApp(
-  options: { now?: Date; restaurant?: RestaurantConfig; rateLimit?: boolean; notify?: Notifier; proxySecret?: string } = {},
+  options: {
+    now?: Date;
+    restaurant?: RestaurantConfig;
+    rateLimit?: boolean;
+    notify?: Notifier;
+    proxySecret?: string;
+    logStream?: AppDeps['logStream'];
+  } = {},
 ): Promise<TestContext> {
   const client = new PGlite();
   const db: Db = drizzle(client, { schema });
@@ -42,6 +49,7 @@ export async function createTestApp(
     now: () => clock.now,
     rateLimit: options.rateLimit ?? false,
     notify: options.notify,
+    logStream: options.logStream,
   });
   await app.ready();
 
