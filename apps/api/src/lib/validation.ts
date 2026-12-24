@@ -16,3 +16,6 @@ export const passwordSchema = z
   .max(128, 'A senha pode ter no máximo 128 caracteres');
 
 export const nameSchema = z.string().trim().min(2, 'Nome muito curto').max(100);
+
+/** Código da reserva. */
+export const codeSchema = z.string().trim().toUpperCase().regex(/^[A-Z0-9]{8}$/, 'Código inválido');

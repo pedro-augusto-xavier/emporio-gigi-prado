@@ -3,12 +3,12 @@ import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import type { FastifyInstance } from 'fastify';
-import { buildApp } from '../src/app.js';
+import { buildApp, type AppDeps } from '../src/app.js';
 import type { RestaurantConfig } from '../src/config/restaurant.js';
 import type { Db } from '../src/db/client.js';
 import { migrationsFolder } from '../src/db/migrate.js';
 import * as schema from '../src/db/schema.js';
-import { loadEnv } from '../src/env.js';
+import { loadEnv, type Env } from '../src/env.js';
 import { testRestaurantConfig } from './fixtures.js';
 import { hashPassword } from '../src/lib/password.js';
 import type { Notifier } from '../src/lib/notify.js';
@@ -28,20 +28,33 @@ export interface TestContext {
 
 /** Sobe a API com um Postgres de verdade rodando em memória (PGlite), já com as migrações. */
 export async function createTestApp(
-  options: { now?: Date; restaurant?: RestaurantConfig; rateLimit?: boolean; notify?: Notifier; proxySecret?: string } = {},
+  options: {
+    now?: Date;
+    restaurant?: RestaurantConfig;
+    rateLimit?: boolean;
+    notify?: Notifier;
+    proxySecret?: string;
+    logStream?: AppDeps['logStream'];
+    env?: Partial<Env>;
+    /** Banco de outro contexto, para não subir um Postgres por teste. Quem criou é quem fecha. */
+    db?: Db;
+    sendWhatsApp?: AppDeps['sendWhatsApp'];
+  } = {},
 ): Promise<TestContext> {
-  const client = new PGlite();
-  const db: Db = drizzle(client, { schema });
-  await migrate(drizzle(client), { migrationsFolder });
+  const client = options.db ? null : new PGlite();
+  if (client) await migrate(drizzle(client), { migrationsFolder });
+  const db: Db = options.db ?? drizzle(client!, { schema });
 
   const clock = { now: options.now ?? new Date() };
   const app = await buildApp({
     db,
-    env: { ...testEnv, PROXY_SECRET: options.proxySecret },
+    env: { ...testEnv, PROXY_SECRET: options.proxySecret, ...options.env },
     restaurant: options.restaurant ?? testRestaurantConfig,
     now: () => clock.now,
     rateLimit: options.rateLimit ?? false,
     notify: options.notify,
+    logStream: options.logStream,
+    sendWhatsApp: options.sendWhatsApp,
   });
   await app.ready();
 
@@ -51,7 +64,7 @@ export async function createTestApp(
     clock,
     close: async () => {
       await app.close();
-      await client.close();
+      await client?.close();
     },
   };
 }

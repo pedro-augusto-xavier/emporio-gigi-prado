@@ -3,6 +3,10 @@ import type { Env } from '../env.js';
 /** Manda um aviso de texto para o celular da dona do restaurante. */
 export type Notifier = (text: string) => Promise<void>;
 
+export function canNotify(env: Env): boolean {
+  return Boolean(env.CALLMEBOT_PHONE && env.CALLMEBOT_APIKEY);
+}
+
 /**
  * Aviso pelo WhatsApp usando o CallMeBot (https://www.callmebot.com).
  * Sem CALLMEBOT_PHONE e CALLMEBOT_APIKEY configurados, não manda nada.

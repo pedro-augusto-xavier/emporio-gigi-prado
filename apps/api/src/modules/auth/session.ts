@@ -8,7 +8,7 @@ export const REFRESH_COOKIE = 'gigi_rt';
 const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** Versão vigente dos Termos de Uso e da Política de Privacidade. Mudou o texto, mude a versão. */
-export const POLICY_VERSION = '2026-10-05';
+export const POLICY_VERSION = '2026-12-23';
 
 type UserRow = typeof users.$inferSelect;
 

@@ -3,6 +3,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -10,6 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import type { ConversationData } from '../modules/whatsapp/conversation.js';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () =>
@@ -190,6 +192,36 @@ export const reservations = pgTable(
     index('reservations_starts_at_idx').on(t.startsAt),
     index('reservations_user_idx').on(t.userId),
   ],
+);
+
+// ---------------------------------------------------------------------------
+// Bot do WhatsApp
+// ---------------------------------------------------------------------------
+
+/** Em que ponto da conversa cada pessoa está. A linha é apagada quando a conversa termina ou expira. */
+export const whatsappConversations = pgTable(
+  'whatsapp_conversations',
+  {
+    /** Identificador da pessoa embaralhado (HMAC), nunca o telefone. */
+    key: text('key').primaryKey(),
+    step: text('step').notNull(),
+    data: jsonb('data').$type<ConversationData>().notNull(),
+    /** Mensagens seguidas que o bot não entendeu. */
+    misses: integer('misses').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('whatsapp_conversations_expires_at_idx').on(t.expiresAt)],
+);
+
+/** Mensagens já recebidas: a Meta pode entregar a mesma mais de uma vez. */
+export const whatsappMessages = pgTable(
+  'whatsapp_messages',
+  {
+    /** ID da mensagem embaralhado (HMAC): o original contém o telefone. */
+    id: text('id').primaryKey(),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('whatsapp_messages_received_at_idx').on(t.receivedAt)],
 );
 
 // ---------------------------------------------------------------------------
