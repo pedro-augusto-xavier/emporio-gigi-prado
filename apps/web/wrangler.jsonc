@@ -8,5 +8,10 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  "vars": { "API_URL": "https://gigi-api.onrender.com" }
+  "vars": { "API_URL": "https://gigi-api.onrender.com" },
+  // Usado pelo "wrangler preview", que monta o preview de cada PR no Cloudflare.
+  // Os previews usam a mesma API da produção, como os previews da Vercel.
+  "previews": {
+    "vars": { "API_URL": "https://gigi-api.onrender.com" }
+  }
 }
