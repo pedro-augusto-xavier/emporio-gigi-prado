@@ -8,5 +8,7 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  "vars": { "API_URL": "https://gigi-api.onrender.com" }
+  "vars": { "API_URL": "https://gigi-api.onrender.com" },
+  // Exigido pelo "wrangler preview", que monta o preview de cada PR no Cloudflare. Pode ficar vazio.
+  "previews": {}
 }
