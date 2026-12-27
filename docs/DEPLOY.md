@@ -79,7 +79,8 @@ preenchidas. Os nomes dos menus da Meta mudam de vez em quando; estes são de de
   quem quer falar com uma pessoa (`contact.whatsapp` em `apps/api/src/config/restaurant.ts`).
 - **Token de longa duração**, de um *usuário do sistema* no portfólio empresarial, com `whatsapp_business_messaging` e
   `whatsapp_business_management`. O temporário para de funcionar em pouco tempo. Se o token novo tiver validade, anote a data.
-- **CallMeBot configurado.** Sem ele a dona não recebe avisos, então o bot não promete resposta: só manda o link do
+- **Política de privacidade.** Devolver os trechos do bot que estão em [LGPD.md](LGPD.md) antes de ligar.
+- **CallMeBot configurado**, com o trecho dele de volta na política ([LGPD.md](LGPD.md)) antes. Sem ele a dona não recebe avisos, então o bot não promete resposta: só manda o link do
   WhatsApp do restaurante.
 - **Custo:** cada número tem [mil respostas grátis por mês](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing);
   uma reserva gasta umas 8. Acima disso a Meta cobra por mensagem.
@@ -114,16 +115,35 @@ npm run dev:api
    restaura até 6 horas atrás (o que foi gravado depois se perde).
 4. Confira `/api/health` e faça uma reserva de teste.
 
-## Trocar o site da Vercel pelo Cloudflare (preparado, ainda não está no ar)
+## Site novo no domínio próprio, pelo Cloudflare
 
-O plano grátis da Vercel (Hobby) não aceita uso comercial; o do Cloudflare aceita. A API e o banco não mudam.
-O que roda: `apps/web/wrangler.jsonc` (configuração) e `apps/web/cloudflare/worker.ts` (repassa `/api/*` ao Render).
+O plano grátis da Vercel (Hobby) não aceita uso comercial; o do Cloudflare aceita. O banco não muda.
 
-1. Painel do Cloudflare → *Workers & Pages* → *Create* → importar este repositório.
-   - Build command: `npm ci && npm run build -w apps/web`
-   - Deploy command: `npx wrangler deploy --config apps/web/wrangler.jsonc`
-2. Testar no endereço `*.workers.dev`: abrir `/cardapio` direto e fazer uma reserva de teste
-   (é a API real: cancele depois).
-3. Só então trocar o endereço do site em `apps/web/index.html`, `robots.txt`, `sitemap.xml` e no
-   `CORS_ORIGIN` do Render, e tirar o Vercel Analytics (`main.tsx` e o texto da página de privacidade).
-4. Deixar a Vercel redirecionando para o endereço novo, para não quebrar links e o Google.
+- **Site público:** `apps/web/site/` (HTML, CSS e JavaScript puros). `site/gerar.mjs` monta tudo em `dist` no `npm run build`.
+- **Painel da equipe:** continua em React, só em `/admin` (`apps/web/admin.html`).
+- **Horário, feriados, endereço do site e WhatsApp:** `apps/api/src/config/restaurant.ts`. **Cardápio:** `apps/api/src/menu/cardapio.ts`.
+  Um push na `main` publica a API e o site com a mesma regra. As fotos do quadro de giz e os textos ficam em `apps/web/site/`.
+- **Cloudflare:** `apps/web/wrangler.jsonc` e `apps/web/cloudflare/worker.ts` (repassa `/api/*` ao Render). O build automático da `main` já está ligado.
+
+Ordem da troca. Fazer com o restaurante fechado (segunda ou terça), porque o passo 5 reinicia a API:
+
+1. Domínio no Registro.br, zona criada no Cloudflare (plano Free) e os dois servidores DNS do Cloudflare no Registro.br.
+   Em *Web Analytics* → o domínio → *Manage site* → **Disable**: no plano grátis o Cloudflare liga esse contador
+   sozinho, e a política diz que o site não tem. O `script-src 'self'` já impede o script dele de rodar, mas desligue também.
+2. Worker `emporio-gigi-prado` → *Settings* → *Variables and Secrets*: segredo `PROXY_SECRET`, igual ao do Render.
+3. Mesmo Worker → *Settings* → *Domains & Routes* → *Add* → *Custom Domain*: o domínio sem `www`. O `www` vai por regra de redirecionamento.
+4. Render: acrescentar o domínio novo no `CORS_ORIGIN`, separado por vírgula. `CALLMEBOT_PHONE` e `CALLMEBOT_APIKEY` ficam
+   vazias: a política não fala do CallMeBot. Para ligar um dia, mudar a política antes (trecho em [LGPD.md](LGPD.md)).
+5. Juntar a mudança do site na `main` com **Create a merge commit**, como os PRs anteriores, e conferir `/`, `/privacidade` e `/admin`. Procurar `cloudflareinsights` no código da
+   página: não pode aparecer. Fazer uma reserva de teste (é a API real), tocar em **Acompanhar pelo WhatsApp**, enviar, ver a
+   mensagem **chegar na Gigi** e cancelar. Quem não toca no botão só aparece no `/admin`: a casa precisa abrir o painel todo dia.
+6. Na Vercel, redirecionar tudo para o domínio novo, para não quebrar links nem o Google. Começar com `permanent: false`.
+
+Voltar atrás, também com o restaurante fechado:
+
+1. Na hora: Worker → *Deployments* → versão anterior → *Rollback*. Volta só o Cloudflare.
+2. Em seguida, no git: `git switch main`, `git pull`, `git revert -m 1 <commit do merge>` e `git push`. Isso volta o Cloudflare, a Vercel
+   e o Render juntos. Se o PR entrou com *Squash and merge*, é `git revert <commit>`, sem o `-m 1`. Sem o revert, o próximo push na `main` publica o site novo outra vez.
+3. Se o endereço antigo já redireciona, o revert do redirecionamento vem primeiro.
+
+As reservas não se perdem: o banco não muda nessa troca.

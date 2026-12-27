@@ -11,6 +11,8 @@ export default defineConfig({
     // Em desenvolvimento, /api vai para a API local (mesmo endereço = cookie de login funciona).
     proxy: { '/api': 'http://localhost:3333' },
   },
+  // O Vite monta só o painel (/admin). O site público é a pasta site/, juntada por site/gerar.mjs.
+  build: { rolldownOptions: { input: 'admin.html' } },
   test: {
     environment: 'jsdom',
     include: ['test/**/*.test.tsx'],

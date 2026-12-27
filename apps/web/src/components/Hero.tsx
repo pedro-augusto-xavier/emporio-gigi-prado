@@ -7,8 +7,8 @@ export function Hero() {
       {/* As fotos da casa são "em pé": no celular cabe uma; no computador, três lado a lado. */}
       <div className="animate-aproxima absolute inset-0 grid md:grid-cols-3">
         <img
-          src="/fotos/casa-mignon-cogumelos.webp"
-          alt="Filé mignon ao molho com cogumelos e batatas gratinadas, na mesa de madeira do Empório"
+          src="/fotos/casa-camarao-baroa.webp"
+          alt="Camarão grelhado com açafrão e creme de baroa, na mesa de madeira do Empório"
           className="h-full w-full object-cover"
           fetchPriority="high"
         />
