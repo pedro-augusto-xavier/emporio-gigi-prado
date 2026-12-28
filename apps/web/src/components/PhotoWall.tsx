@@ -2,9 +2,9 @@
 const COLUMNS = [
   ['casa-massa-camarao-molho', 'casa-bolo-decorado', 'casa-truta-cogumelos', 'vinho'],
   ['casa-camarao-baroa', 'varanda', 'casa-massa-camarao', 'salao-principal'],
-  ['casa-truta-amendoas', 'casa-salao-espumante', 'casa-mignon-cogumelos', 'cerveja-artesanal'],
+  ['casa-truta-amendoas', 'casa-salao-espumante', 'casa-camarao-baroa', 'cerveja-artesanal'],
   ['casa-bolo-decorado', 'casa-massa-camarao', 'casa-truta-cogumelos', 'casa-camarao-baroa'],
-  ['casa-mignon-cogumelos', 'vinho', 'casa-massa-camarao-molho', 'varanda'],
+  ['casa-camarao-baroa', 'vinho', 'casa-massa-camarao-molho', 'varanda'],
 ];
 
 /**

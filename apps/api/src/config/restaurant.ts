@@ -38,7 +38,7 @@ export const defaultRestaurantConfig: RestaurantConfig = {
   seatCapacity: 30,
   maxPartySize: 8,
   // Empório Gigi Prado: aberto de quarta a domingo.
-  // Horários tirados do Tripadvisor (out/2026). TODO: confirmar com a Gigi.
+  // Sexta e sábado confirmados pela Gigi em 28/12/2026. Os outros dias vieram do Tripadvisor (out/2026).
   openingHours: [
     [['10:00', '18:00']], // domingo
     [], // segunda: fechado
@@ -46,9 +46,10 @@ export const defaultRestaurantConfig: RestaurantConfig = {
     [['11:00', '18:00']], // quarta
     [['11:00', '18:00']], // quinta
     [['11:00', '19:00']], // sexta
-    [['10:00', '19:00']], // sábado
+    [['11:00', '19:00']], // sábado
   ],
-  // Feriados nacionais em que a casa fecha. No Natal abre no horário normal. TODO: confirmar os demais com a Gigi.
+  // Feriados nacionais em que a casa fecha. No Natal abre no horário normal. 31/12 e 1º/1: a Gigi confirmou em
+  // 28/12/2026 que não abre. TODO: confirmar os demais com ela.
   // Abre no feriado? Apague a linha (horário normal) ou preencha hours, ex: [['11:00', '16:00']].
   holidays: {
     '01-01': { name: 'Ano Novo', hours: [] },
@@ -59,15 +60,16 @@ export const defaultRestaurantConfig: RestaurantConfig = {
     '11-02': { name: 'Finados', hours: [] },
     '11-15': { name: 'Proclamação da República', hours: [] },
     '11-20': { name: 'Consciência Negra', hours: [] },
+    '12-31': { name: 'Véspera de Ano Novo', hours: [] },
     // Muda de data todo ano: acrescentar os próximos.
     '2027-03-26': { name: 'Sexta-feira Santa', hours: [] },
     '2028-04-14': { name: 'Sexta-feira Santa', hours: [] },
   },
 };
 
-/** Contatos que o bot do WhatsApp manda para o cliente. Iguais a apps/web/src/config.ts. */
+/** Endereço do site e contato da casa. O bot do WhatsApp e o site (apps/web/site/gerar.mjs) leem daqui. */
 export const contact = {
-  siteUrl: 'https://emporio-gigi-prado.vercel.app',
+  siteUrl: 'https://emporiogigiprado.com.br',
   /** Número em que uma pessoa responde. Não pode ser o mesmo número do bot. */
   whatsapp: '5522992339210',
 };

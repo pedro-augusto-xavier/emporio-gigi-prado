@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Empório Gigi Prado · Restaurante em Mury, Nova Friburgo</title>
+<meta name="description" content="Restaurante e empório numa casa de madeira cercada de jardim em Mury, Nova Friburgo. Massas, peixes, sobremesas, café da tarde e encomendas. Aberto de %DIAS%. Reserve online.">
+<link rel="canonical" href="%SITE%/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- prévia do link no WhatsApp, Instagram e Facebook -->
+<meta property="og:type" content="restaurant">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="Empório Gigi Prado">
+<meta property="og:title" content="Empório Gigi Prado · Um cantinho no meio do verde">
+<meta property="og:description" content="Restaurante e empório em Mury, Nova Friburgo. Massas, peixes e sobremesas da Chef Gigi. Aberto de %DIAS%.">
+<meta property="og:url" content="%SITE%/">
+<meta property="og:image" content="%SITE%/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Casa de madeira do Empório Gigi Prado, com o toldo aberto e o jardim na frente">
+<meta name="twitter:card" content="summary_large_image">
+<!-- ficha do restaurante pro Google; endereço do site e horário entram por gerar.mjs -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Restaurant",
+  "name": "Empório Gigi Prado",
+  "url": "%SITE%/",
+  "image": "%SITE%/og-image.jpg",
+  "telephone": "+%WHATSAPP%",
+  "priceRange": "$$",
+  "servesCuisine": ["Brasileira", "Massas", "Peixes", "Sobremesas", "Café"],
+  "acceptsReservations": "%SITE%/#reservar",
+  "menu": "%SITE%/#cardapio",
+  "hasMap": "https://www.google.com/maps/search/?api=1&query=Emp%C3%B3rio%20Gigi%20Prado%2C%20Av.%20Manoel%20Carneiro%20de%20Menezes%2C%203471%20-%20Mury%2C%20Nova%20Friburgo",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "Av. Manoel Carneiro de Menezes, 3471",
+    "addressLocality": "Nova Friburgo",
+    "addressRegion": "RJ",
+    "postalCode": "28615-060",
+    "addressCountry": "BR"
+  },
+  "openingHoursSpecification": "%HORARIO_LD%",
+  "specialOpeningHoursSpecification": "%FERIADOS_LD%",
+  "sameAs": ["https://instagram.com/emporiogigiprado"]
+}
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4ead3">
+<link rel="stylesheet" href="fontes.css">
+<link rel="stylesheet" href="estilo.css">
+<script src="antes.js"></script>
+</head>
+<body>
+<header class="toldo" id="toldo">
+  <svg id="pano" aria-hidden="true"><defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="#fbf4e2"/><stop offset=".72" stop-color="#f1e5ca"/><stop offset="1" stop-color="#dfcfac"/></linearGradient></defs><path id="sombra" fill="#141c0f" opacity=".26"/><path id="tecido" fill="url(#g)"/><path id="dobra" fill="none" stroke="#b79f76" stroke-opacity=".34"/><path id="barra" fill="none" stroke="#4f6b3a" stroke-width="2.5"/></svg>
+  <div class="barra">
+    <nav class="links" aria-label="Principal"><a href="#cardapio">Cardápio</a><a href="#casa">A casa</a><a href="#chef">A chef</a></nav>
+    <a class="marca" href="#inicio" aria-label="Empório Gigi Prado, início"><b>EMPÓRIO</b><i>Gigi Prado</i></a>
+    <nav class="links d" aria-label="Visita"><a href="#encomendas">Encomendas</a><a href="#chegar">Como chegar</a><a class="forte" href="#reservar">Reservar</a></nav>
+    <button class="menu" id="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="gaveta"><span></span><span></span></button>
+  </div>
+</header>
+<div class="gaveta" id="gaveta"><a href="#cardapio">Cardápio</a><a href="#casa">A casa</a><a href="#chef">A chef</a><a href="#encomendas">Encomendas</a><a href="#reservar">Reservar mesa</a><a href="#horario">Horário</a><a href="#duvidas">Dúvidas</a><a href="#chegar">Como chegar</a></div>
+
+<noscript><p class="semjs">Pra ver o cardápio e reservar, ligue o JavaScript do navegador ou fale com a gente no <a href="https://wa.me/%WHATSAPP%">WhatsApp %WHATSAPP_TXT%</a>.</p></noscript>
+<main>
+<section class="abertura" id="inicio">
+  <h1 class="sr">Empório Gigi Prado: um cantinho no meio do verde, em Mury, Nova Friburgo</h1>
+  <div class="foto" id="foto"><img src="img/caminho.webp" alt="Caminho de madeira entre as plantas até a casa do Empório" fetchpriority="high"><canvas id="tela" aria-hidden="true"></canvas></div>
+  <div class="folhas" id="folhas" aria-hidden="true"></div>
+  <svg class="ramo" id="ramo" aria-hidden="true"></svg>
+  <button class="placa" id="placa" type="button" aria-label="Placa: aberto de %DIAS%"><span class="fita"></span><span class="fita f2"></span><span class="quadrinho"><b>ABERTO</b><small>%DIAS%</small></span></button>
+  <div class="texto">
+    <div class="passos" id="passos"></div>
+    <p class="frase" id="frase"></p>
+    <p class="sub" id="sub"></p>
+    <div class="acoes"><a class="botao cheio" href="#reservar">Reservar mesa</a><a class="botao vazio" href="#cardapio">Ver cardápio</a></div>
+  </div>
+</section>
+
+<section class="cardapio" id="cardapio">
+  <svg class="ramo canto" data-ramo="canto" aria-hidden="true"></svg>
+  <div class="caixa">
+    <header class="topo-sec"><h2 data-frase>O que sai da cozinha</h2><p data-sobe>Cardápio de outubro de 2026. Preços e pratos podem mudar.</p></header>
+    <div class="duas">
+      <div class="lousa" id="lousa"><div class="ardosia"><h3>Sugestões do Chef</h3><ul id="giz"></ul><span class="toco" aria-hidden="true"></span></div></div>
+      <div class="lista">
+        <div class="abas" id="abas" role="tablist" aria-label="Partes do cardápio"></div>
+        <div id="pratos" role="tabpanel" tabindex="0"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="casa" id="casa">
+  <i class="renda" style="--c:var(--pano)" aria-hidden="true"></i>
+  <div class="viva" data-viva="varanda"><img src="img/varanda.webp" loading="lazy" alt="Varanda de madeira envidraçada, com as mesas de frente pro jardim"></div>
+  <div class="sobre-foto"><h2 data-frase>Varanda de frente pro jardim</h2><p data-sobe>Uma casa de madeira cercada de verde, com salão aconchegante e varanda envidraçada.</p></div>
+</section>
+<section class="detalhes" aria-label="Detalhes da casa">
+  <ul id="mimos" class="caixa"></ul>
+  <div class="varal" id="varal" role="group" aria-label="Fotos da casa"></div>
+</section>
+
+<section class="chef" id="chef">
+  <div class="roda" aria-hidden="true">
+    <svg viewBox="0 0 700 700"><defs><path id="volta" d="M350 350m-296 0a296 296 0 1 1 592 0a296 296 0 1 1 -592 0"/></defs><text><textPath href="#volta" textLength="1850">massas • peixes • carnes • sobremesas • massas • peixes • carnes • sobremesas • </textPath></text></svg>
+    <img class="prato" src="img/prato-massa.webp" loading="lazy" alt="" width="900" height="900">
+    <i class="vapor"></i><i class="vapor v2"></i><i class="vapor v3"></i>
+  </div>
+  <div class="fala">
+    <h2 data-frase>Quem cozinha é a Gigi</h2>
+    <p data-sobe>Massas, peixes e sobremesas são o coração do Empório, feitos na casa.</p>
+    <blockquote data-sobe><p>“A Chef Gigi comanda a cozinha e usa todo o seu talento e arte pra produzir refeições divinas.”</p><cite>FernaoGondin, no Tripadvisor</cite></blockquote>
+  </div>
+</section>
+
+<section class="encomendas" id="encomendas">
+  <div class="corre" aria-hidden="true"><div id="corre"></div></div>
+  <div class="caixa duas">
+    <div class="bolo"><div class="viva rendada" data-viva="bolo"><img src="img/bolo.webp" loading="lazy" alt="Bolo decorado com flores e docinhos sobre toalha de renda"></div></div>
+    <div class="fala"><h2 data-frase>Leve o Empório pra casa</h2><p data-sobe>Pães artesanais, bolos, tortas, quiches, sopas e caldos, feitos por encomenda. Pra festa, a mesa de doces sai daqui também.</p><a class="botao escuro" href="https://wa.me/%WHATSAPP%?text=Ol%C3%A1!%20Gostaria%20de%20fazer%20uma%20encomenda." target="_blank" rel="noopener" data-sobe>Encomendar pelo WhatsApp</a></div>
+  </div>
+</section>
+
+<section class="fama" id="avaliacoes">
+  <i class="renda" style="--c:var(--creme)" aria-hidden="true"></i>
+  <div class="caixa duas">
+    <div class="nota5"><p class="num" role="img" aria-label="Nota 5,0 de 5"><span data-conta="5" data-casas="1">5,0</span></p><p class="estrelas" id="estrelas" aria-hidden="true"></p><p><b data-conta="231">231</b> avaliações no Tripadvisor</p><a href="https://www.tripadvisor.com.br/Restaurant_Review-g303501-d24001318-Reviews-Emporio_Gigi_Prado-Nova_Friburgo_State_of_Rio_de_Janeiro.html" target="_blank" rel="noopener">Ler todas</a></div>
+    <div class="ditos"><h2 class="sr">O que os clientes dizem</h2><blockquote id="dito"></blockquote><div class="embaixo"><div class="pontos" id="pontos"></div><button class="pausa" type="button"></button></div></div>
+  </div>
+</section>
+
+<section class="reservar" id="reservar">
+  <svg class="ramo canto dir" data-ramo="canto" aria-hidden="true"></svg>
+  <div class="caixa duas">
+    <div class="mesa-area" aria-hidden="true"><div class="mesa" id="mesa"><div class="tampo"><svg class="toalha" id="toalha" viewBox="-100 -100 200 200"></svg><svg class="vaso" viewBox="-30 -30 60 60"><circle r="13" fill="#e9e3d3"/><circle r="9" fill="#4f6b3a"/><g id="flor"></g></svg></div></div></div>
+    <form class="pedido" id="pedido" novalidate>
+      <h2 data-frase>Escolha a sua mesa</h2>
+      <fieldset><legend>Quantas pessoas</legend><div class="conta"><button type="button" id="menosp" aria-label="Menos uma pessoa">−</button><output id="pessoas">2</output><button type="button" id="maisp" aria-label="Mais uma pessoa">+</button></div><p class="dica" id="dicap" hidden>Grupo maior que %MAX%? <a href="https://wa.me/%WHATSAPP%?text=Ol%C3%A1!%20Gostaria%20de%20reservar%20para%20um%20grupo%20com%20mais%20de%20%MAX%%20pessoas." target="_blank" rel="noopener">Combine pelo WhatsApp</a>.</p></fieldset>
+      <fieldset><legend>Dia</legend><div class="fichas" id="dias"></div></fieldset>
+      <fieldset><legend>Horário</legend><div class="fichas" id="horas"></div><p class="dica" id="dicah" role="status"></p><p class="ajuda" id="ajuda" hidden><button type="button" id="denovo">Tentar de novo</button><a id="porzap" href="https://wa.me/%WHATSAPP%" target="_blank" rel="noopener">Reservar pelo WhatsApp</a></p></fieldset>
+      <fieldset class="dados"><legend>Seus dados</legend>
+        <label>Nome<input name="name" autocomplete="name" maxlength="100" required></label>
+        <label>Telefone com DDD<input name="phone" type="tel" autocomplete="tel" placeholder="(22) 99999-9999" required></label>
+        <label class="larga">Observações <small>(opcional)</small><textarea name="notes" rows="2" maxlength="300" placeholder="Aniversário, cadeirinha, vem com cachorro..."></textarea></label>
+        <div class="aceite larga"><input type="checkbox" name="privacy" id="aceite" required><label for="aceite">Li e aceito a <a href="/privacidade" target="_blank">Política de Privacidade</a>. Meus dados serão usados só pra cuidar da minha reserva.</label></div>
+      </fieldset>
+      <p class="erro" id="erro" role="alert"></p>
+      <button class="botao escuro" type="submit" id="confirma">Confirmar reserva</button>
+      <div class="comanda" id="comanda" tabindex="-1"></div>
+    </form>
+  </div>
+</section>
+
+<section class="horario" id="horario">
+  <div class="caixa duas">
+    <div class="relogio" id="relogio" aria-hidden="true"></div>
+    <div class="fala">
+      <h2 data-frase>De %DIAS%</h2>
+      <p class="agora" id="agora" data-sobe></p>
+      <ul class="semana" id="semana" data-olha></ul>
+      <p class="dica" id="especial" data-sobe></p>
+    </div>
+  </div>
+</section>
+
+<section class="duvidas" id="duvidas"><div class="caixa"><h2 data-frase>Antes de vir</h2><div id="faq"></div></div></section>
+
+<section class="chegar" id="chegar">
+  <i class="renda" style="--c:var(--pano)" aria-hidden="true"></i>
+  <div class="viva" data-viva="noite"><img src="img/noite.webp" loading="lazy" alt="Fachada do Empório à noite, com as janelas acesas e a lua no céu"></div>
+  <div class="sobre-foto"><h2 data-frase>A gente te espera em Mury</h2><p data-sobe>Av. Manoel Carneiro de Menezes, 3471<br>Mury, Nova Friburgo, RJ<br>%DIAS_M%.%FECHADO%</p><div class="acoes" data-sobe><a class="botao cheio" href="https://www.google.com/maps/search/?api=1&amp;query=Emp%C3%B3rio%20Gigi%20Prado%2C%20Av.%20Manoel%20Carneiro%20de%20Menezes%2C%203471%20-%20Mury%2C%20Nova%20Friburgo" target="_blank" rel="noopener">Abrir no mapa</a><a class="botao vazio" href="#reservar">Reservar mesa</a></div></div>
+</section>
+</main>
+
+<footer class="pe"><div class="caixa"><div class="marca"><b>EMPÓRIO</b><i>Gigi Prado</i></div><p><a href="https://wa.me/%WHATSAPP%?text=Ol%C3%A1!%20Vim%20pelo%20site%20do%20Emp%C3%B3rio." target="_blank" rel="noopener">WhatsApp %WHATSAPP_TXT%</a><a href="https://instagram.com/emporiogigiprado" target="_blank" rel="noopener">@emporiogigiprado</a></p><p>Av. Manoel Carneiro de Menezes, 3471, Mury, Nova Friburgo, RJ</p><p>© <span id="ano">%ANO%</span> Empório Gigi Prado <a href="/privacidade">Política de Privacidade</a></p><p class="credito" lang="en"><a href="https://pedro-xavier.vercel.app" target="_blank" rel="noopener">Site by Pedro Xavier</a></p></div></footer>
+<script src="cardapio.js"></script>
+<script src="horario.js"></script>
+<script src="motor.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

@@ -24,11 +24,20 @@ export default {
     if (env.PROXY_SECRET) headers.set('x-gigi-proxy', env.PROXY_SECRET);
     else headers.delete('x-gigi-proxy');
 
-    return fetch(new URL(url.pathname + url.search, env.API_URL), {
+    const response = await fetch(new URL(url.pathname + url.search, env.API_URL), {
       method: request.method,
       headers,
       body: request.body,
       redirect: 'manual',
     });
+    // Com a API dormindo (plano free), quem responde é o Render, com uma página dele em inglês.
+    // Vira um erro que o site e o painel sabem mostrar. `upstream` diz se o pedido pode ter chegado à API.
+    if (response.status >= 400 && !response.headers.get('content-type')?.includes('json')) {
+      return Response.json(
+        { error: 'API_WAKING', message: 'O sistema está acordando. Tente de novo em um minuto.', upstream: response.status },
+        { status: 503, headers: { 'retry-after': '15' } },
+      );
+    }
+    return response;
   },
 };
