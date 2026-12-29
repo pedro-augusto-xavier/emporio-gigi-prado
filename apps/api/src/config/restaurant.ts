@@ -38,9 +38,10 @@ export const defaultRestaurantConfig: RestaurantConfig = {
   seatCapacity: 30,
   maxPartySize: 8,
   // Empório Gigi Prado: aberto de quarta a domingo.
-  // Sexta e sábado confirmados pela Gigi em 28/12/2026. Os outros dias vieram do Tripadvisor (out/2026).
+  // Sexta e sábado confirmados pela Gigi em 28/12/2026 e domingo confirmado em 29/12/2026.
+  // Quarta e quinta vieram do Tripadvisor (out/2026).
   openingHours: [
-    [['10:00', '18:00']], // domingo
+    [['11:00', '18:00']], // domingo
     [], // segunda: fechado
     [], // terça: fechado
     [['11:00', '18:00']], // quarta

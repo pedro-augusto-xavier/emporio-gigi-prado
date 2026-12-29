@@ -15,7 +15,7 @@ export const openingHours = [
   { days: 'Quarta e quinta', hours: '11h às 18h' },
   { days: 'Sexta', hours: '11h às 19h' },
   { days: 'Sábado', hours: '11h às 19h' },
-  { days: 'Domingo', hours: '10h às 18h' },
+  { days: 'Domingo', hours: '11h às 18h' },
   { days: 'Segunda e terça', hours: 'Fechado' },
 ];
 
