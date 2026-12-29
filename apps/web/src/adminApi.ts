@@ -5,7 +5,8 @@
  * Para continuar logada depois de recarregar, a página pede um token novo em /api/auth/refresh,
  * que usa o cookie httpOnly criado no login (o JavaScript não consegue ler esse cookie).
  */
-import { ApiError, request } from './api';
+import { ApiError, formatTime, request } from './api';
+import { restaurant } from './config';
 
 export type ReservationStatus = 'confirmed' | 'seated' | 'completed' | 'cancelled' | 'no_show';
 
@@ -133,6 +134,27 @@ export function formatPhone(digits: string): string {
   return match ? `(${match[1]}) ${match[2]}-${match[3]}` : digits;
 }
 
-export function whatsappTo(phone: string): string {
-  return `https://wa.me/55${phone}`;
+/** Abre a conversa com o cliente. Com `message`, o texto já vai escrito; quem envia é a casa. */
+export function whatsappTo(phone: string, message?: string): string {
+  return `https://wa.me/55${phone}${message ? `?text=${encodeURIComponent(message)}` : ''}`;
+}
+
+/** Já cancelada e ainda não passou: dá tempo de avisar o cliente. */
+export function canWarnAboutCancel(r: AdminReservation, now = new Date()): boolean {
+  return r.status === 'cancelled' && new Date(r.startsAt) > now;
+}
+
+const longDay = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: FUSO });
+
+/**
+ * Aviso de cancelamento para o cliente. Serve também quando foi ele que pediu para cancelar.
+ * As observações ficam de fora: são da casa e podem ter dado pessoal.
+ */
+export function cancelMessage(r: AdminReservation): string {
+  const people = r.partySize === 1 ? '1 pessoa' : `${r.partySize} pessoas`;
+  return [
+    `Olá, ${r.name}! Aqui é do ${restaurant.name}.`,
+    `A sua reserva de ${longDay.format(new Date(r.startsAt))}, às ${formatTime(r.startsAt)}, para ${people}, foi cancelada. Desculpe qualquer transtorno.`,
+    `Se quiser marcar outro dia, é só responder aqui ou reservar pelo site: ${restaurant.siteUrl}`,
+  ].join('\n\n');
 }

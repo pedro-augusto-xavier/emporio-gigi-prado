@@ -1,6 +1,7 @@
 /** Dados do restaurante usados em vários lugares do site. */
 export const restaurant = {
   name: 'Empório Gigi Prado',
+  siteUrl: 'https://emporiogigiprado.com.br',
   whatsappNumber: '5522992339210',
   whatsappDisplay: '(22) 99233-9210',
   instagramHandle: 'emporiogigiprado',
@@ -15,7 +16,7 @@ export const openingHours = [
   { days: 'Quarta e quinta', hours: '11h às 18h' },
   { days: 'Sexta', hours: '11h às 19h' },
   { days: 'Sábado', hours: '11h às 19h' },
-  { days: 'Domingo', hours: '10h às 18h' },
+  { days: 'Domingo', hours: '11h às 18h' },
   { days: 'Segunda e terça', hours: 'Fechado' },
 ];
 
