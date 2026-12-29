@@ -1,6 +1,15 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addDays, arrivedPeople, expectedPeople, formatPhone, todayInRestaurant, type AdminReservation } from '../src/adminApi';
+import {
+  addDays,
+  arrivedPeople,
+  canWarnAboutCancel,
+  cancelMessage,
+  expectedPeople,
+  formatPhone,
+  todayInRestaurant,
+  type AdminReservation,
+} from '../src/adminApi';
 import { AdminPage } from '../src/pages/AdminPage';
 
 // Quarta, 23/12/2026, 10:00 em Brasília.
@@ -264,6 +273,59 @@ describe('reservas do dia', () => {
     expect(within(card('Ana Souza')).getByText('Confirmada')).toBeTruthy();
   });
 
+  describe('avisar o cliente do cancelamento', () => {
+    const warn = (name: string) => within(card(name)).queryByRole('link', { name: 'Avisar no WhatsApp' });
+    const cancelAna = () => {
+      const ana = within(card('Ana Souza'));
+      fireEvent.click(ana.getByRole('button', { name: 'Outras opções' }));
+      fireEvent.click(ana.getByRole('button', { name: 'Cancelar' }));
+      fireEvent.click(ana.getByRole('button', { name: 'Sim, cancelar' }));
+    };
+
+    it('o botão só aparece depois de cancelar, com a conversa certa e a mensagem pronta', async () => {
+      await openDay();
+      expect(warn('Ana Souza')).toBeNull();
+      cancelAna();
+      await waitFor(() => expect(warn('Ana Souza')).toBeTruthy());
+
+      const link = new URL(warn('Ana Souza')!.getAttribute('href')!);
+      expect(link.origin + link.pathname).toBe('https://wa.me/5522988887777');
+      expect(link.searchParams.get('text')).toBe(
+        [
+          'Olá, Ana Souza! Aqui é do Empório Gigi Prado.',
+          'A sua reserva de quarta-feira, 23/12, às 12:00, para 4 pessoas, foi cancelada. Desculpe qualquer transtorno.',
+          'Se quiser marcar outro dia, é só responder aqui ou reservar pelo site: https://emporiogigiprado.com.br',
+        ].join('\n\n'),
+      );
+    });
+
+    it('continua lá quando a página abre de novo', async () => {
+      await openDay();
+      expect(warn('Carla Dias')).toBeTruthy();
+      expect(warn('Bruno Lima')).toBeNull();
+    });
+
+    it('se o cancelamento falhar, o botão não aparece', async () => {
+      staffApi({
+        refresh: { status: 200, body: STAFF_SESSION },
+        patch: { status: 500, body: { error: 'INTERNAL', message: 'Erro interno' } },
+      });
+      render(<AdminPage />);
+      await screen.findByText('Ana Souza');
+      cancelAna();
+      expect((await screen.findByRole('alert')).textContent).toBe('Erro interno');
+      expect(within(card('Ana Souza')).getByText('Confirmada')).toBeTruthy();
+      expect(warn('Ana Souza')).toBeNull();
+    });
+
+    it('reserva que já passou não pede aviso', async () => {
+      vi.setSystemTime(new Date('2026-12-23T14:30:00-03:00'));
+      await openDay();
+      expect(within(card('Carla Dias')).getByText('Cancelada')).toBeTruthy();
+      expect(warn('Carla Dias')).toBeNull();
+    });
+  });
+
   it('sessão vencida volta para o login', async () => {
     staffApi({ refresh: { status: 200, body: STAFF_SESSION }, list: { status: 401, body: { error: 'UNAUTHORIZED' } } });
     render(<AdminPage />);
@@ -288,6 +350,25 @@ describe('contas do dia', () => {
     expect(arrivedPeople(DAY)).toBe(2);
     expect(expectedPeople([reservation({ status: 'no_show', partySize: 3 })])).toBe(0);
     expect(arrivedPeople([reservation({ status: 'completed', partySize: 3 })])).toBe(3);
+  });
+
+  it('só avisa de reserva cancelada que ainda vai acontecer', () => {
+    const at = (time: string) => new Date(`2026-12-23T${time}:00-03:00`);
+    expect(canWarnAboutCancel(reservation({ status: 'cancelled' }), at('11:59'))).toBe(true);
+    expect(canWarnAboutCancel(reservation({ status: 'cancelled' }), at('12:00'))).toBe(false);
+    for (const status of ['confirmed', 'seated', 'completed', 'no_show'] as const) {
+      expect(canWarnAboutCancel(reservation({ status }), at('10:00'))).toBe(false);
+    }
+  });
+
+  it('mensagem de cancelamento usa o dia do restaurante e deixa as observações de fora', () => {
+    // 01:30 UTC do dia 3 ainda é sábado, dia 2, em Brasília.
+    const text = cancelMessage(
+      reservation({ name: 'João & Cia #1', partySize: 1, startsAt: '2027-01-03T01:30:00.000Z', notes: 'Alergia a camarão' }),
+    );
+    expect(text).toContain('Olá, João & Cia #1!');
+    expect(text).toContain('de sábado, 02/01, às 22:30, para 1 pessoa, foi cancelada');
+    expect(text).not.toMatch(/camarão/i);
   });
 
   it('formata telefone fixo e celular', () => {

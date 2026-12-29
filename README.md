@@ -39,7 +39,8 @@ mensagem já pronta.
   em aparelho que não dá conta, elas ficam paradas.
 - **Painel da equipe (`/admin`):** as reservas do dia em ordem de horário, feito para usar no celular durante o
   serviço. Mostra o total de pessoas e quantas já chegaram, abre o WhatsApp do cliente e muda a situação da reserva
-  com um toque. Só entram admin e atendente.
+  com um toque. Ao cancelar, aparece um botão que abre a conversa do cliente com o aviso já escrito. Só entram admin e
+  atendente.
 - **Bot no WhatsApp (pronto, ainda não ligado):** o cliente reserva, consulta e cancela por menus e botões, com as
   mesmas regras do site. A dona manda "hoje" ou "amanhã" e recebe a lista de reservas. Quando o bot não resolve, ele
   chama uma pessoa e fica quieto por 12 horas.
@@ -108,7 +109,7 @@ problema de CORS e o cookie de sessão pode ser `SameSite=Strict`. O endereço a
   mais de 1 ano, quando a API liga e uma vez por dia, e mantém só o registro anônimo. Há trilha de auditoria das ações da
   equipe. Os detalhes estão em [docs/LGPD.md](docs/LGPD.md).
 
-**195 testes automatizados**, 145 deles na API, rodam a cada push no GitHub Actions, junto com a checagem de
+**201 testes automatizados**, 145 deles na API, rodam a cada push no GitHub Actions, junto com a checagem de
 tipos, o build e a construção da imagem Docker.
 
 ## Estrutura
@@ -135,7 +136,7 @@ Só precisa do **Node 22+**. Em desenvolvimento a API usa um PostgreSQL embutido
 npm install
 cp .env.example .env          # já vem pronto para desenvolvimento
 npm run db:seed -w apps/api   # cria o cardápio e um usuário admin
-npm test                      # roda os 195 testes
+npm test                      # roda os 201 testes
 ```
 
 Depois, em dois terminais:

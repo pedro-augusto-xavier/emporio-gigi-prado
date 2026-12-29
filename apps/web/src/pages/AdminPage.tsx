@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import {
   addDays,
   arrivedPeople,
+  cancelMessage,
+  canWarnAboutCancel,
   expectedPeople,
   fetchDay,
   formatPhone,
@@ -475,6 +477,18 @@ function ReservationRow({
               )}
             </>
           )}
+        </div>
+      )}
+
+      {canWarnAboutCancel(r) && (
+        <div role="group" aria-label="Avisar o cliente" className="col-span-2 mt-2 rounded-xl bg-folha/10 p-4 text-madeira">
+          <p className="font-medium">Avise o cliente que a reserva foi cancelada</p>
+          <p className="mt-1 text-base">A mensagem já vai escrita, é só tocar em enviar.</p>
+          <a href={whatsappTo(r.phone, cancelMessage(r))} target="_blank" rel="noreferrer" className={`${primary} mt-3 w-full max-[359px]:text-base`}>
+            <WhatsAppIcon className="h-6 w-6 flex-none" />
+            Avisar no WhatsApp
+          </a>
+          <p className="mt-3 text-base text-madeira/80">Já avisou, ou foi o cliente que pediu? Então não precisa.</p>
         </div>
       )}
 

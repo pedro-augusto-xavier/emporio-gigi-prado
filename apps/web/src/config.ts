@@ -1,6 +1,7 @@
 /** Dados do restaurante usados em vários lugares do site. */
 export const restaurant = {
   name: 'Empório Gigi Prado',
+  siteUrl: 'https://emporiogigiprado.com.br',
   whatsappNumber: '5522992339210',
   whatsappDisplay: '(22) 99233-9210',
   instagramHandle: 'emporiogigiprado',
