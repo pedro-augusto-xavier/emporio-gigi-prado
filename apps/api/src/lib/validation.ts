@@ -4,10 +4,13 @@ export const uuidParam = z.object({ id: z.uuid() });
 
 export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email('E-mail inválido'));
 
-/** Aceita "(11) 98765-4321", "+55 11 98765-4321" etc. e guarda só os dígitos com DDD. */
+/**
+ * Aceita "(11) 98765-4321", "+55 11 98765-4321", "011 98765-4321" etc. e guarda só os dígitos com DDD.
+ * Sem tirar o zero, um fixo como "022 2522-3344" passava com 11 dígitos e o link do WhatsApp abria errado.
+ */
 export const phoneSchema = z
   .string()
-  .transform((value) => value.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''))
+  .transform((value) => value.replace(/\D/g, '').replace(/^55(?=0?\d{10,11}$)/, '').replace(/^0+/, ''))
   .pipe(z.string().regex(/^\d{10,11}$/, 'Telefone inválido, informe com DDD'));
 
 export const passwordSchema = z

@@ -109,7 +109,7 @@ problema de CORS e o cookie de sessão pode ser `SameSite=Strict`. O endereço a
   mais de 1 ano, quando a API liga e uma vez por dia, e mantém só o registro anônimo. Há trilha de auditoria das ações da
   equipe. Os detalhes estão em [docs/LGPD.md](docs/LGPD.md).
 
-**201 testes automatizados**, 145 deles na API, rodam a cada push no GitHub Actions, junto com a checagem de
+**205 testes automatizados**, 149 deles na API, rodam a cada push no GitHub Actions, junto com a checagem de
 tipos, o build e a construção da imagem Docker.
 
 ## Estrutura
@@ -136,7 +136,7 @@ Só precisa do **Node 22+**. Em desenvolvimento a API usa um PostgreSQL embutido
 npm install
 cp .env.example .env          # já vem pronto para desenvolvimento
 npm run db:seed -w apps/api   # cria o cardápio e um usuário admin
-npm test                      # roda os 201 testes
+npm test                      # roda os 205 testes
 ```
 
 Depois, em dois terminais:
