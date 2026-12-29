@@ -269,9 +269,10 @@ function DayView({ onExpired }: { onExpired: () => void }) {
               <button
                 type="button"
                 onClick={() => goTo(today)}
-                className="mx-auto flex h-9 items-center gap-1 rounded-full bg-folha/10 px-3 text-base font-medium text-folha-escura hover:bg-folha/15"
+                className="mx-auto flex h-9 items-center gap-1 rounded-full bg-folha/10 px-3 text-base font-medium whitespace-nowrap text-folha-escura hover:bg-folha/15 max-[399px]:px-2 max-[399px]:text-sm"
               >
-                {relative && <span className="text-madeira/75">{relative} ·</span>} Voltar para hoje
+                {/* Em tela muito estreita os dois não cabem: a data já está logo acima, e o leitor de tela ainda lê. */}
+                {relative && <span className="text-madeira/75 max-[374px]:sr-only">{relative} ·</span>} Voltar para hoje
               </button>
             )}
           </div>
@@ -409,7 +410,7 @@ function ReservationRow({
 
       <div className="min-w-0">
         <p className="text-xl leading-snug font-semibold wrap-break-word">{r.name}</p>
-        <div className="mt-0.5 flex items-center justify-between gap-2">
+        <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1">
           <p className="whitespace-nowrap">
             {r.partySize} {r.partySize === 1 ? 'pessoa' : 'pessoas'}
           </p>
@@ -423,7 +424,7 @@ function ReservationRow({
           target="_blank"
           rel="noreferrer"
           aria-label={`WhatsApp de ${r.name}: ${formatPhone(r.phone)}`}
-          className="mt-1 inline-flex h-11 items-center gap-2 rounded-full font-medium tabular-nums underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-folha"
+          className="mt-1 inline-flex h-11 items-center gap-2 rounded-full font-medium whitespace-nowrap tabular-nums underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-folha max-[359px]:text-base"
         >
           <WhatsAppIcon className="h-5 w-5 flex-none text-[#128C7E]" />
           {formatPhone(r.phone)}
@@ -434,7 +435,7 @@ function ReservationRow({
         <div className="col-span-2 mt-2">
           {panelOpen === 'cancel' ? (
             <div role="group" aria-label="Confirmar cancelamento" className="rounded-xl bg-pessego/15 p-4">
-              <p className="font-medium">Cancelar a reserva de {r.name}?</p>
+              <p className="font-medium wrap-break-word">Cancelar a reserva de {r.name}?</p>
               <div className="mt-3 grid gap-2">
                 <button type="button" disabled={busy} onClick={() => change('cancelled')} className={`${button} bg-madeira text-creme`}>
                   Sim, cancelar

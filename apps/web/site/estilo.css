@@ -344,3 +344,7 @@ details p{padding:0 40px 22px 0;max-width:62ch;animation:clareia .5s both}
 .folha h2{font-size:30px;line-height:1.1;letter-spacing:0;margin-top:40px}.folha main p,.folha main ul{margin-top:12px}.folha main ul{list-style:disc;padding-left:22px}.folha li+li{margin-top:8px}
 .folha main a:not(.botao){color:#3f5730;text-decoration:underline;text-underline-offset:3px}.folha .data{color:#6d5a49;font-size:15px}.folha .botao{margin-top:28px}
 @media(max-height:480px) and (orientation:landscape) and (min-width:640px){.comanda.sai{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:20px;align-content:start}.comanda .papel{grid-row:1/5;margin-top:0;align-self:start}.falta{margin-top:12px}}
+
+/* o ramo do canto cabe acima do texto: antes passava por cima do título (400 a 600) e das abas (900 a 1200) */
+@media(max-width:640px){.canto{width:150px;height:70px}}
+@media(min-width:900px) and (max-width:1279px){.canto{width:260px;height:150px}.reservar .canto{width:210px;height:110px}}
