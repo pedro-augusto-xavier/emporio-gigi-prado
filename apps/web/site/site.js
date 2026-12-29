@@ -1,6 +1,6 @@
 {
 const $ = id => document.getElementById(id), todos = (s, e = document) => [...e.querySelectorAll(s)], raiz = document.documentElement;
-const suave = u => u*u*(3-2*u);
+const suave = u => u*u*(3-2*u), espera = ms => new Promise(r => setTimeout(r,ms));
 const palavras = t => t.split(/[ |]/).map((p,n)=>`<span class="w"><i style="--n:${n}">${p}</i></span>`).join(t.includes('|') ? ' <br>' : ' ');
 
 /* ================= abertura ================= */
@@ -24,7 +24,9 @@ const NO_PC = {
  massa:{foco:[.5,.42], g:'-g', de:{x:-.14,y:.05,z:.1,zoom:1.07,f:.3,ap:.03}, ate:{x:.12,y:-.02,z:0,zoom:1.07,f:.52,ap:.004}},
  truta:{foco:[.5,.72], g:'-g', de:{x:.14,y:.06,z:0,zoom:1.07,f:.3,ap:.03}, ate:{x:-.1,y:0,z:.1,zoom:1.07,f:.46,ap:.004}},
 };
-const LARGA = matchMedia('(min-width:900px) and (min-height:481px)'), LARGAS = CENAS.map(c => ({...c, ...NO_PC[c.img]})), cena = k => (LARGA.matches ? LARGAS : CENAS)[k];
+// cor da foto no computador (contraste, saturação, sépia, brilho): a mesma do CSS em .foto img, só que feita dentro da 3D
+const COR_CASA = [1.05,1.18,.06,1], COR_PRATO = [1,1.06,0,.94];
+const LARGA = matchMedia('(min-width:900px) and (min-height:481px)'), LARGAS = CENAS.map(c => ({...c, ...NO_PC[c.img], cor:c.tipo === 2 ? COR_PRATO : COR_CASA})), cena = k => (LARGA.matches ? LARGAS : CENAS)[k];
 const PASSA = 1.35;
 const foto = $('foto'), frase = $('frase'), passos = $('passos'), abertura = $('inicio');
 passos.innerHTML = CENAS.map((c,i)=>`<button class="p" type="button" data-i="${i}" aria-label="${c.nome}"><span><em></em></span></button>`).join('')
@@ -36,9 +38,9 @@ function escreve(i){
  botoes.forEach((b,k)=>k===i ? b.setAttribute('aria-current','true') : b.removeAttribute('aria-current'));
  abertura.classList.toggle('prato-na-tela', i > 1);
 }
-let cam = null, W = 0, H = 0, qual = Math.min(devicePixelRatio || 1, 1.75), dedo = [0,0], mira = [0,0];
+let cam = null, W = 0, H = 0, dedo = [0,0], mira = [0,0];
 const pronta = [];
-let i = 0, idade = 0, prox = -1, pt = 0, T = 0, antes = 0, parado = false, naTela = true, lento = [];
+let i = 0, idade = 0, prox = -1, pt = 0, T = 0, antes = 0, parado = false, naTela = true;
 const menos = matchMedia('(prefers-reduced-motion: reduce)').matches;
 try { parado = menos && localStorage.getItem('emporio-movimento') !== 'sim'; } catch { parado = menos; }
 function rotulo(){
@@ -50,23 +52,63 @@ function vai(k){
  if (prox >= 0) { i = prox; idade = pt; }
  if (cam && !pronta[k]) return;
  prox = k; pt = 0; escreve(k);
- if (parado || !cam) { i = k; idade = parado ? 2.6 : 0; prox = -1; }
- if (!cam) { const im = foto.querySelector('img'); im.src = `img/${CENAS[k].img}.webp`; im.alt = CENAS[k].nome; }
+ if (parado || !cam || fixa) { i = k; idade = parado ? 2.6 : 0; prox = -1; }
+ if (!cam) semCena(); else if (fixa) revela(k);
 }
+// sem WebGL nenhum: a foto do site, sem luz nem movimento
+function semCena(){ const im = foto.querySelector('img'); im.src = `img/${CENAS[i].img}.webp`; im.alt = CENAS[i].nome; }
 function anda(dt){
  idade += dt;
  if (prox >= 0){ pt += dt; if (pt >= PASSA){ i = prox; idade = pt; prox = -1; } }
  else if (idade >= cena(i).dur){ const k = (i+1)%CENAS.length; if (!cam || pronta[k]) vai(k); }
 }
 const estado = (k, id) => { const c = cena(k); return {c, g:pronta[k], u:c.curva(Math.min(1,id/(c.dur+PASSA))), foca:suave(Math.min(1,id/2.2)), idade:id+(c.neblina||0)}; }; // neblina: começa com ela já meio aberta
-function desenha(){
+const cheias = [];
+function desenha(d = 1/60){
  const at = prox >= 0 ? prox : i, id = prox >= 0 ? pt : idade;
- barras.forEach((b,k)=>b.style.transform = `scaleX(${k < at ? 1 : k > at ? 0 : parado ? 1 : Math.min(1,id/cena(at).dur)})`);
- if (!cam || !pronta[i]) return;
- dedo[0] += (mira[0]-dedo[0])*.05; dedo[1] += (mira[1]-dedo[1])*.05;
+ barras.forEach((b,k) => { const v = k < at ? 1 : k > at ? 0 : parado ? 1 : Math.min(1,id/cena(at).dur); if (cheias[k] !== v) b.style.transform = `scaleX(${cheias[k] = v})`; });
+ if (!cam || !pronta[i] || fixa) return;
+ const segue = 1-Math.exp(-4*d); dedo[0] += (mira[0]-dedo[0])*segue; dedo[1] += (mira[1]-dedo[1])*segue;
  cam.desenha(estado(i,idade), prox >= 0 ? estado(prox,pt) : null, pt/PASSA, T, W, H, dedo[0]*.12, dedo[1]*.08);
 }
-function mede(){ W = foto.clientWidth; H = foto.clientHeight; if (LARGA.matches) qual = Math.min(qual,Math.sqrt(3e6/(W*H))); const t = $('tela'); t.width = Math.round(W*qual); t.height = Math.round(H*qual); if (cam) cam.gl.viewport(0,0,t.width,t.height); }
+
+/* qualidade: começa cheia e, se o aparelho não dá conta, desce um degrau a cada 20 quadros lentos. O último é a foto parada, com a mesma luz da 3D */
+const DEGRAUS = [1,.78,.6]; let degrau = 0, fixa = false, medindo = false;
+// a foto tem uns 1600 pontos de largura: passar de 2,1 milhões de pontos no canvas só pesa, não aparece
+const pontos = (w, h, maximo, limite, g) => Math.min(Math.min(devicePixelRatio || 1,maximo)*g, Math.sqrt(limite/(w*h)));
+function mede(g = DEGRAUS[degrau]){ W = foto.clientWidth; H = foto.clientHeight; if (!W || !H || !cam) return; const q = pontos(W,H,1.75,2.1e6,g); cam.tamanho(Math.round(W*q),Math.round(H*q)); }
+const fixas = [];
+function prepara(k){ // desenha a cena uma vez só e guarda
+ if (!cam || !pronta[k]) return; mede(1);
+ const t = cam.tela, chave = t.width+'x'+t.height; let f = fixas[k]; if (f?.chave === chave) return f.cv;
+ if (!f){ f = fixas[k] = {cv:document.createElement('canvas')}; f.cv.className = 'fixa'; f.cv.setAttribute('aria-hidden','true'); foto.append(f.cv); }
+ f.chave = chave; f.cv.width = t.width; f.cv.height = t.height; cam.desenha(estado(k,3.2), null, 0, 0, W, H); f.cv.getContext('2d').drawImage(t,0,0); return f.cv;
+}
+function revela(k){ const cv = prepara(k); if (cv) requestAnimationFrame(() => fixas.forEach(f => { f?.cv.classList.remove('logo'); f?.cv.classList.toggle('agora',f.cv === cv); })); }
+function fica(){ // daqui em diante, só foto parada
+ if (fixa || !cam) return; fixa = true; if (prox >= 0){ i = prox; idade = pt; prox = -1; }
+ const cv = prepara(i); if (foto.classList.contains('cheia')) cv.classList.add('agora','logo'); else revela(i); // no meio da visita troca na hora; na chegada, clareia por cima da foto
+ foto.classList.add('parada'); congela();
+}
+/* conta o tempo dos quadros com a 3D na tela, sem foto subindo e sem rolagem no meio */
+let tempos = [], conta20 = 0, pesados = 0, ruins = 0, medias = [], vigia = true, espia = Infinity; // só começa a contar depois do teste da chegada
+function repara(ms, agora){
+ if (!vigia || fixa || agora < espia || ms > 1500 || !(cam && naTela || dona?.ve)){ conta20 = pesados = 0; return; }
+ pesados = ms > 100 ? pesados+1 : 0; if (pesados === 3) return fica();
+ if (rolando(agora)){ conta20 = 0; return; }
+ tempos[conta20] = ms; if (++conta20 < 20) return;
+ const m = tempos.sort((a,b) => a-b).slice(0,17).reduce((a,b) => a+b)/17; tempos = []; conta20 = 0; // os três piores ficam de fora: um soluço só não é aparelho fraco
+ if (m <= 21){ ruins = 0; return; }
+ if (m < 30 && ++ruins < 2) return; ruins = 0; medias.push(m);
+ if (degrau < DEGRAUS.length-1){ degrau++; mede(); desenha(); espia = agora+150; }
+ // baixar a resolução não mudou nada e a tela anda a 30: é o aparelho economizando bateria, não é a 3D
+ else if (m < 36 && Math.min(...medias) > .88*Math.max(...medias)){ degrau = 0; vigia = false; mede(); desenha(); }
+ else fica();
+}
+let rolou = -1e4; const rolando = (t = performance.now()) => t-rolou < 160;
+addEventListener('scroll', () => rolou = performance.now(), {passive:true});
+// trabalho pesado espera a página parar de rolar
+const calma = async () => { do await espera(rolando() ? 180 : 0); while (rolando()); espia = performance.now()+400; };
 
 /* folhas caindo e ramos crescendo */
 const FOLHA = 'M0 0C6-9 19-11 30 0C19 10 6 8 0 0Z';
@@ -92,6 +134,11 @@ function ramo(svg){
  svg.innerHTML = out;
 }
 function ramos(){ todos('.ramo').forEach(ramo); }
+/* vento: cada folha balança no seu ritmo depois de brotar. São dezenas, então quem mexe é um relógio só, 24 vezes por segundo */
+addEventListener('animationend', e => { if (e.animationName === 'brota') e.target.classList.add('solta'); });
+function vento(d){
+ todos('.ramo.v').forEach(r => { if (!r.closest('.longe')) for (const f of r.getElementsByClassName('solta')){ const n = f.__n ??= +f.style.getPropertyValue('--n'), t = f.__t = (f.__t||0)+d; f.style.transform = `rotate(${(Math.min(1,t)*(1-6*Math.cos(t*Math.PI/(3.6+n*.13)))).toFixed(2)}deg)`; } });
+}
 $('placa').onclick = e => { const p = e.currentTarget; p.classList.remove('forte'); void p.offsetWidth; p.classList.add('forte'); };
 $('placa').addEventListener('animationend', e => { if (e.animationName === 'sacode') e.currentTarget.classList.remove('forte'); });
 
@@ -225,7 +272,6 @@ $('menosp').onclick = () => gente(res.n-1); $('maisp').onclick = () => gente(res
 
 /* ================= reserva: conversa com a API da casa ================= */
 class Falha extends Error { constructor(codigo,msg,duvida){ super(msg); this.codigo = codigo; this.duvida = duvida; } } // duvida: o pedido pode ter entrado
-const espera = ms => new Promise(r => setTimeout(r,ms));
 let falou = 0; // quando a API respondeu pela última vez
 async function chama(url,init){
  let r; try { r = await fetch(url,{...init, headers:{Accept:'application/json', ...init?.headers}, signal:AbortSignal.timeout(60000)}); }
@@ -377,47 +423,58 @@ const VIVAS = {
  bolo:{tipo:2, c:[.46,.5], foco:[.47,.47], de:{x:.17,y:.05,z:-.03,zoom:1.05,f:.4,ap:.004}, ate:{x:-.17,y:-.03,z:.16,zoom:1.05,f:.4,ap:.004}},
  noite:{tipo:4, c:[.5,.6], foco:[.5,.56], de:{x:.1,y:.03,z:0,zoom:1.02}, ate:{x:-.1,y:0,z:.3,zoom:1.04}},
 };
-let ofi; const vivas = todos('[data-viva]').map(el => ({el, nome:el.dataset.viva, c:VIVAS[el.dataset.viva], t:0, ve:false}));
+// uma câmera só pras três: o canvas dela muda de lugar e fica com quem tá na tela, sem copiar imagem a cada quadro
+let ofi = null, ofiP, dona = null; const vivas = todos('[data-viva]').map(el => ({el, nome:el.dataset.viva, c:VIVAS[el.dataset.viva], t:0, ve:false, w:0, h:0}));
+const segunda = () => ofiP ??= camera(document.createElement('canvas')).then(o => { ofi = o; o?.tela.setAttribute('aria-hidden','true'); o?.tela.addEventListener('webglcontextlost',perdeu); });
+let partiu; const partida = new Promise(r => partiu = r); // a abertura já decidiu se vai de 3D ou de foto parada
 async function acorda(v){
  if (v.pede) return; v.pede = true;
  try {
-  if (ofi === undefined) ofi = camera(document.createElement('canvas'));
-  if (!ofi) return;
-  v.g = await ofi.carrega(v.nome); v.cv = document.createElement('canvas'); v.cv.setAttribute('aria-hidden','true'); v.x = v.cv.getContext('2d'); v.el.append(v.cv); if (parado) v.t = 4;
-  pinta(v); v.el.classList.add('ligada');
+  await partida; await calma(); if (!cam) return;
+  if (!fixa) await segunda();
+  v.cam = fixa ? cam : ofi; if (!v.cam) return;
+  v.g = await v.cam.carrega(v.nome,'',calma); if (parado || fixa) copia(v);
  } catch (e) { console.error(e); v.g = null; }
 }
-let qv = Math.min(devicePixelRatio || 1, 2);
-function pinta(v){
- const w = v.el.clientWidth, h = v.el.clientHeight, pw = Math.round(w*qv), ph = Math.round(h*qv), O = ofi.tela; if (!w) return;
- if (v.cv.width !== pw || v.cv.height !== ph){ v.cv.width = pw; v.cv.height = ph; }
- if (O.width < pw || O.height < ph){ O.width = Math.max(O.width,pw); O.height = Math.max(O.height,ph); }
- ofi.gl.viewport(0,0,pw,ph);
- ofi.desenha({c:v.c, g:v.g, u:.5-.5*Math.cos(v.t*Math.PI/9), foca:1, idade:v.nome === 'bolo' ? 3+2.6*Math.sin(v.t*.45) : v.t}, null, 0, T, w, h);
- v.x.drawImage(O,0,O.height-ph,pw,ph,0,0,pw,ph);
+function perdeu(){ vivas.forEach(v => { if (v.cam === ofi){ v.g = null; if (!v.cv) v.el.classList.remove('ligada','ja'); } }); ofi?.tela.remove(); ofi = dona = null; }
+function pinta(v, g = DEGRAUS[degrau]){
+ if (!v.w || !v.h) return; const q = pontos(v.w,v.h,2,1.6e6,g); v.cam.tamanho(Math.round(v.w*q),Math.round(v.h*q));
+ v.cam.desenha({c:v.c, g:v.g, u:.5-.5*Math.cos(v.t*Math.PI/9), foca:1, idade:v.nome === 'bolo' ? 3+2.6*Math.sin(v.t*.45) : v.t}, null, 0, T, v.w, v.h);
 }
+function poe(v){ // o canvas vivo vai pra seção v; entra um pouco antes dela aparecer
+ if (dona) dona.el.classList.remove('ligada','ja'); dona = v; pinta(v); v.el.append(ofi.tela);
+ if (v.foi) v.el.classList.add('ligada','ja'); else requestAnimationFrame(() => { if (dona === v) v.el.classList.add('ligada'); }); v.foi = true;
+}
+function copia(v){ // um quadro só, guardado num canvas comum
+ if (!v.g || !v.w) return; if (!v.foi) v.t = 4; pinta(v,1); const t = v.cam.tela;
+ if (!v.cv){ v.cv = document.createElement('canvas'); v.cv.setAttribute('aria-hidden','true'); v.el.append(v.cv); }
+ v.cv.width = t.width; v.cv.height = t.height; v.cv.getContext('2d').drawImage(t,0,0); requestAnimationFrame(() => v.el.classList.add('ligada'));
+}
+function congela(){ if (dona){ ofi.tela.remove(); dona = null; } vivas.forEach(copia); }
+function solta(){ vivas.forEach(v => { if (v.cv){ v.cv.remove(); v.cv = null; v.el.classList.remove('ligada'); } }); }
 
 /* foto parada no mesmo lugar da 3D */
 const paradas = [[foto.querySelector('img'), () => cena(prox >= 0 ? prox : i)], ...vivas.map(v => [v.el.querySelector('img'), () => v.c])];
-const alinhaTodas = () => paradas.forEach(([im,c]) => alinha(im,c()));
+const alinhaTodas = () => { vivas.forEach(v => { v.w = v.el.clientWidth; v.h = v.el.clientHeight; if (v.cv) copia(v); }); paradas.forEach(([im,c]) => alinha(im,c())); };
 paradas.forEach(([im,c]) => im.addEventListener('load', () => alinha(im,c())));
 
 /* ================= relógio único ================= */
-let parou = false;
+let dt3 = 0, dtLeve = 0, dtVento = 0, tToldo = 0;
 function quadro(ms){
  requestAnimationFrame(quadro);
  const bruto = ms-antes; antes = ms;
- if (document.hidden) return;
- if (parado) return;
- const d = Math.min(.05, bruto/1000); T += d;
- if (!topo.classList.contains('sobe')) toldo(T);
- if (naTela) { anda(d); desenha(); }
- let pesa = naTela && cam;
- for (const v of vivas) if (v.ve && v.g){ v.t += d; pinta(v); pesa = true; }
- if (horaVisivel && $('relogio').classList.contains('v')) relogio(d);
- dtempo += d; if (dtempo > 7 && ditoVisivel) dito((dt+1)%DITOS.length);
- // celular mais fraco: baixa a resolução em vez de travar
- if (pesa && bruto < 400){ lento.push(bruto); if (lento.length === 50){ const m = lento.sort((a,b)=>a-b)[25]; lento = []; if (m > 38){ if (naTela && qual > .8){ qual = Math.max(.8,qual*.8); mede(); desenha(); } if (qv > .8) qv = Math.max(.8,qv*.8); } } }
+ if (document.hidden || parado) return;
+ const d = Math.min(.05, bruto/1000), rola = rolando(ms); T += d; repara(bruto,ms);
+ // 3D: até uns 70 quadros por segundo, mesmo em tela de 120 ou 144; rolando a página, metade disso
+ dt3 += d; if (dt3 >= (rola ? .024 : .0095)){
+  if (naTela && !medindo){ anda(dt3); desenha(dt3); }
+  if (!fixa && ofi && !medindo){ if (!dona?.ve){ const v = vivas.find(v => v.ve && v.g); if (v) poe(v); } if (dona?.ve){ dona.t += dt3; pinta(dona); } }
+  dt3 = 0;
+ }
+ // relógio, toldo e folhas são desenho: andam devagar, então poucos quadros bastam, e nenhum enquanto a página rola
+ dtLeve += d; if (dtLeve >= .015){ if (horaVisivel && !rola && $('relogio').classList.contains('v')) relogio(dtLeve); dtLeve = 0; }
+ if (!rola){ dtVento += d; if (dtVento >= .04){ tToldo += dtVento; if (!topo.classList.contains('sobe')) toldo(tToldo); vento(dtVento); dtVento = 0; } }
+ dtempo += d; if (dtempo > 7 && ditoVisivel && !rola) dito((dt+1)%DITOS.length);
 }
 
 /* ================= botões ================= */
@@ -428,7 +485,7 @@ todos('a',gaveta).forEach((a,n)=>a.style.setProperty('--n',n));
 document.addEventListener('click', e => {
  const b = e.target.closest('button,a'); if (!b) return; const d = b.dataset;
  if (b === menu) abre(!gaveta.classList.contains('aberta'));
- else if (b.classList.contains('pausa')){ parado = !parado; rotulo(); desenha(); relogio(); try { localStorage.setItem('emporio-movimento', parado ? 'nao' : 'sim'); } catch {} }
+ else if (b.classList.contains('pausa')){ parado = !parado; rotulo(); if (parado) congela(); else if (!fixa) solta(); desenha(); relogio(); try { localStorage.setItem('emporio-movimento', parado ? 'nao' : 'sim'); } catch {} }
  else if (d.i){ vai(+d.i); if (parado) desenha(); }
  else if (d.aba) aba(d.aba);
  else if (d.dito) dito(+d.dito);
@@ -451,15 +508,15 @@ function conta(el){ const f = +el.dataset.conta, c = +(el.dataset.casas||0), t0 
 const olha = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('v'); todos('[data-conta]',e.target).concat(e.target.dataset.conta ? [e.target] : []).forEach(conta); olha.unobserve(e.target); }), {threshold:.18, rootMargin:'0px 0px -6% 0px'});
 todos('[data-frase],[data-sobe],[data-olha],.relogio,.lousa,.estrelas,.nota5,.ramo').forEach(e => olha.observe(e));
 const perto = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { acorda(vivas.find(v=>v.el === e.target)); perto.unobserve(e.target); } }), {rootMargin:'700px 0px'});
-const dentro = new IntersectionObserver(es => es.forEach(e => { const v = vivas.find(v=>v.el === e.target); if (v) v.ve = e.isIntersecting; }));
+const dentro = new IntersectionObserver(es => es.forEach(e => { const v = vivas.find(v=>v.el === e.target); if (v) v.ve = e.isIntersecting; }), {rootMargin:'120px 0px'});
 vivas.forEach(v => { perto.observe(v.el); dentro.observe(v.el); });
 // seção fora da tela não gasta bateria
 const longe = new IntersectionObserver(es => es.forEach(e => { e.target.classList.toggle('longe', !e.isIntersecting); if (e.target.id === 'avaliacoes') ditoVisivel = e.isIntersecting; if (e.target.id === 'horario') horaVisivel = e.isIntersecting; if (e.target === abertura) naTela = e.isIntersecting; }), {rootMargin:'80px 0px'});
 todos('main>section').forEach(s => longe.observe(s));
 const larguras = new ResizeObserver(alinhaTodas); paradas.forEach(([im]) => larguras.observe(im.parentNode));
-new ResizeObserver(() => { mede(); medeToldo(); toldo(T); desenha(); }).observe(foto);
-let lw = innerWidth; addEventListener('resize', () => { if (innerWidth === lw) return; lw = innerWidth; ramos(); aba($('pratos').dataset.k); if (parado) vivas.forEach(v=>v.g && pinta(v)); });
-$('tela').addEventListener('webglcontextlost', e => { e.preventDefault(); foto.classList.remove('ligada'); cam = null; });
+new ResizeObserver(() => { if (fixa) revela(i); else mede(); medeToldo(); toldo(tToldo); desenha(); }).observe(foto);
+let lw = innerWidth; addEventListener('resize', () => { if (innerWidth === lw) return; lw = innerWidth; ramos(); aba($('pratos').dataset.k); });
+$('tela').addEventListener('webglcontextlost', e => { e.preventDefault(); foto.classList.remove('ligada','cheia','parada'); fixas.forEach(f => f?.cv.remove()); fixas.length = 0; if (prox >= 0){ i = prox; idade = pt; prox = -1; } cam = null; fixa = false; semCena(); vivas.forEach(v => { if (v.cam && v.cam !== ofi && !v.cv) v.g = null; }); });
 
 /* ================= começa ================= */
 $('ano').textContent = la().getUTCFullYear();
@@ -468,9 +525,28 @@ document.fonts?.ready.then(()=>aba($('pratos').dataset.k));
 if (parado) idade = 3.2;
 (async () => {
  try {
-  cam = camera($('tela'));
-  if (cam) { mede(); pronta[0] = await cam.carrega(cena(0).img,cena(0).g); foto.classList.add('ligada'); if (!parado) idade = 0; desenha(); for (let k = 1; k < CENAS.length; k++) pronta[k] = await cam.carrega(cena(k).img,cena(k).g); }
- } catch (e) { console.error(e); if (!pronta[0]) { cam = null; foto.classList.remove('ligada'); } }
+  cam = await camera($('tela'));
+  if (cam) {
+   mede(); while (!pronta[i]){ const k = i; pronta[k] = await cam.carrega(cena(k).img,cena(k).g); } // a cena da vez primeiro
+   if (!parado) idade = 0; desenha();
+   // sem placa de vídeo, ou com uma que leva mais de 80 ms num quadro: nem começa a 3D. Mais de 30 ms: já começa com menos pontos
+   // desconta o que o navegador já tava fazendo: na chegada ele anda ocupado e um quadro sozinho parece mais caro do que é
+   if (document.hidden) await new Promise(r => addEventListener('visibilitychange',r,{once:true}));
+   let peso = 1e3; medindo = true;
+   for (let n = 0; n < 5 && peso > 30 && cam && !cam.fraca; n++){
+    await cam.termina(); if (!cam) break; const t0 = performance.now(); await cam.termina(); if (!cam) break;
+    const t1 = performance.now(); desenha(); await cam.termina(); peso = Math.min(peso,performance.now()-t1-(t1-t0)); if (n && peso > 200) break;
+   }
+   medindo = false;
+   if (!cam) return partiu();
+   if (peso > 30){ degrau = 1; if (peso <= 80){ mede(); desenha(); } }
+   foto.classList.add('ligada'); if (peso > 80) fica(); partiu();
+   setTimeout(() => { if (cam) foto.classList.add('cheia'); },1200); espia = performance.now()+600;
+   for (let k = 0; k < CENAS.length && cam; k++) if (!pronta[k]){ pronta[k] = await cam.carrega(cena(k).img,cena(k).g,calma); if (fixa) prepara(k); }
+   if (cam && !fixa){ await calma(); segunda(); } // a câmera das outras seções já fica montada, pra não pesar na rolagem
+  }
+ } catch (e) { console.error(e); if (!pronta.some(Boolean)) { cam = null; foto.classList.remove('ligada'); } }
+ partiu();
 })();
 // a API dorme sem uso: assim que a pessoa começa a descer, um toque já vai acordando a agenda
 addEventListener('scroll', () => fetch('/api/health').then(r => { if (r.ok) falou = Date.now(); }).catch(() => {}), {once:true, passive:true});

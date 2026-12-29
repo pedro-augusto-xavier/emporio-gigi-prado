@@ -49,8 +49,10 @@ section{position:relative}
 .abertura{height:100vh;height:100svh;min-height:560px;overflow:hidden;isolation:isolate}
 .foto{position:absolute;inset:calc(var(--topo) - 22px) 0 auto;height:min(72%,calc(100% - 250px));z-index:0;background:#c9cdb6}
 .foto img,.foto canvas,.viva img,.viva canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.foto canvas,.viva canvas{opacity:0;transition:opacity .9s}.ligada canvas{opacity:1}
-.foto::after{content:"";position:absolute;inset:auto 0 -2px;height:46%;background:linear-gradient(to top,var(--mata) 2%,rgb(31 43 24/.9) 22%,rgb(31 43 24/.5) 55%,transparent)}
+.foto canvas,.viva canvas{opacity:0;transition:opacity .9s}.ligada canvas{opacity:1}.ja canvas{transition:none}
+/* sem placa de vídeo: uma foto por cena, já com a luz, e uma aparece por cima da outra */
+.cheia>img,.parada #tela{visibility:hidden}.foto .fixa{opacity:0;transition:opacity 0s .9s}.foto .fixa.agora{opacity:1;z-index:1;transition:opacity .9s}.foto .fixa.logo{transition:none}
+.foto::after{content:"";position:absolute;z-index:2;inset:auto 0 -2px;height:46%;background:linear-gradient(to top,var(--mata) 2%,rgb(31 43 24/.9) 22%,rgb(31 43 24/.5) 55%,transparent)}
 .texto{position:absolute;z-index:3;inset:auto 0 0;padding:0 20px max(14px,env(safe-area-inset-bottom,0px))}
 .passos{display:flex;gap:6px;align-items:center;margin-bottom:2px}
 .passos .p{flex:1;height:44px;display:grid;align-items:center}
@@ -78,8 +80,8 @@ section{position:relative}
 .ramo .cabo{fill:none;stroke:#7f9a5c;stroke-width:2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
 .ramo .f{transform:scale(0)}
 .ramo.v .cabo{animation:risca 2.8s ease-out forwards}@keyframes risca{to{stroke-dashoffset:0}}
-.ramo.v .f{animation:brota .9s calc(var(--n)*85ms + .35s) var(--mola) forwards,venta calc(3.6s + var(--n)*.13s) calc(var(--n)*85ms + 1.3s) ease-in-out infinite alternate}
-@keyframes brota{to{transform:scale(1)}}@keyframes venta{from{transform:scale(1) rotate(-5deg)}to{transform:scale(1) rotate(7deg)}}
+.ramo.v .f{animation:brota .9s calc(var(--n)*85ms + .35s) var(--mola) forwards}.ramo.v .solta{animation:none;transform:none}
+@keyframes brota{to{transform:scale(1)}}
 #ramo{left:0;top:calc(var(--topo) - 14px);width:150px;height:190px;z-index:2}
 
 /* cardápio */
@@ -153,7 +155,8 @@ section{position:relative}
 #corre{display:flex;width:max-content;font:600 clamp(58px,15vw,124px)/1.1 Cormorant,Georgia,serif;letter-spacing:-.02em;animation:anda 46s linear infinite;white-space:nowrap}
 #corre svg{width:.62em;height:.62em;margin:.26em .24em 0;fill:var(--pessego);animation:volta 14s linear infinite}
 .encomendas .fala{padding:0}.encomendas .botao{margin-top:24px}
-.bolo{position:relative;width:min(100%,460px);aspect-ratio:1;margin:auto;filter:drop-shadow(0 20px 30px rgb(59 42 32/.28))}
+/* a sombra é um degradê à parte, com a mesma curva do drop-shadow: em cima da foto viva ela seria refeita a cada quadro */
+.bolo{position:relative;width:min(100%,460px);aspect-ratio:1;margin:auto}.bolo::before{content:"";position:absolute;inset:-60px -80px -100px;background:radial-gradient(circle closest-side,rgb(59 42 32/.274) calc(95% - 136px),rgb(59 42 32/.261) calc(95% - 121px),rgb(59 42 32/.235) calc(95% - 106px),rgb(59 42 32/.193) calc(95% - 91px),rgb(59 42 32/.14) calc(95% - 76px),rgb(59 42 32/.087) calc(95% - 61px),rgb(59 42 32/.045) calc(95% - 46px),rgb(59 42 32/.019) calc(95% - 31px),rgb(59 42 32/.006) calc(95% - 16px),rgb(59 42 32/0) calc(95% + 2px))}
 .rendada{background:#e9b9c4}
 
 /* avaliações */
@@ -196,7 +199,7 @@ section{position:relative}
 /* horário */
 .horario{background:var(--folha);color:var(--creme);padding:84px 0;overflow:hidden}
 .horario .fala{padding:0}
-.relogio{width:min(76vw,340px);margin:auto;filter:drop-shadow(0 22px 26px rgb(20 28 15/.4))}.relogio svg{display:block;width:100%;overflow:visible}
+.relogio{position:relative;width:min(76vw,340px);margin:auto}.relogio::before{content:"";position:absolute;inset:-58px -80px -102px;background:radial-gradient(circle closest-side,rgb(20 28 15/.391) calc(94.64% - 127.7px),rgb(20 28 15/.373) calc(94.64% - 114.7px),rgb(20 28 15/.336) calc(94.64% - 101.7px),rgb(20 28 15/.276) calc(94.64% - 88.7px),rgb(20 28 15/.2) calc(94.64% - 75.7px),rgb(20 28 15/.124) calc(94.64% - 62.7px),rgb(20 28 15/.064) calc(94.64% - 49.7px),rgb(20 28 15/.027) calc(94.64% - 36.7px),rgb(20 28 15/.009) calc(94.64% - 23.7px),rgb(20 28 15/0) calc(94.64% - 8.1px))}.relogio svg{position:relative;display:block;width:100%;overflow:visible}
 .num12 text{font:600 24px/1 Cormorant,Georgia,serif;font-variant-numeric:lining-nums;fill:#3b2a20;text-anchor:middle}
 .js #arco{stroke-dasharray:1.1;stroke-dashoffset:1.1}.relogio.v #arco{animation:risca 2s .5s ease-out forwards}
 .fala>.agora{display:flex;align-items:center;gap:12px;font-weight:500;margin-top:18px}
@@ -294,8 +297,9 @@ details p{padding:0 40px 22px 0;max-width:62ch;animation:clareia .5s both}
 @media(min-width:900px) and (min-height:481px){
  .abertura{background:#141a10}
  .foto{inset:calc(var(--topo) - 26px) 0 0 0;height:auto}
- .foto img,.foto canvas{filter:contrast(1.05) saturate(1.18) sepia(.06)}
- .prato-na-tela .foto img,.prato-na-tela .foto canvas{filter:saturate(1.06) brightness(.94)}
+ /* a 3D faz esta mesma cor sozinha (COR_CASA e COR_PRATO em site.js) */
+ .foto img{filter:contrast(1.05) saturate(1.18) sepia(.06)}
+ .prato-na-tela .foto img{filter:saturate(1.06) brightness(.94)}
  .foto::after{display:block;inset:0;height:auto;background:linear-gradient(to top,rgb(16 20 11/.88),rgb(16 20 11/.54) 26%,rgb(16 20 11/.16) 52%,transparent 68%),radial-gradient(105% 105% at 0 88%,rgb(16 20 11/.66),rgb(16 20 11/.5) 38%,transparent 72%)}
  .texto{inset:auto 0 0 0;width:auto;padding:0 max(var(--lado),calc((100vw - 1360px)/2 + 64px)) clamp(28px,5vh,52px);display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:48px;align-items:end}
  .frase{grid-column:1/3;grid-row:1;height:auto;min-height:1.88em;font-size:clamp(64px,min(8.6vw,17vh),148px);line-height:.92;max-width:7em;text-shadow:0 2px 40px rgb(16 20 11/.45)}
