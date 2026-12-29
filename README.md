@@ -4,14 +4,14 @@
 
 **Site e sistema de reservas de um restaurante de verdade, em Nova Friburgo (RJ)**
 
-[![CI](https://github.com/pedro-augusto-xavier/TRABALHO-RESTAURANTE-GIGI-/actions/workflows/ci.yml/badge.svg)](https://github.com/pedro-augusto-xavier/TRABALHO-RESTAURANTE-GIGI-/actions/workflows/ci.yml)
+[![CI](https://github.com/pedro-augusto-xavier/emporio-gigi-prado/actions/workflows/ci.yml/badge.svg)](https://github.com/pedro-augusto-xavier/emporio-gigi-prado/actions/workflows/ci.yml)
 ![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-4F6B3A)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
 ![Fastify](https://img.shields.io/badge/Fastify-000000?logo=fastify&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 
-### [🔗 emporio-gigi-prado.vercel.app](https://emporio-gigi-prado.vercel.app)
+### [🔗 emporiogigiprado.com.br](https://emporiogigiprado.com.br)
 
 ![Página inicial do Empório Gigi Prado](docs/screenshots/inicio.webp)
 
@@ -23,36 +23,38 @@ O Empório Gigi Prado é um restaurante e empório numa casa de madeira cercada 
 com nota 5,0 no Tripadvisor. Fiz este sistema para ele: um site para os clientes conhecerem a casa, verem o
 cardápio e **reservarem mesa online com confirmação na hora**, e uma API com as regras do negócio por trás.
 
-O projeto foi pensado para a rotina real da casa. A dona cozinha e não tem tempo de ficar olhando um painel,
-então a reserva se confirma sozinha e chega no WhatsApp dela.
+O projeto foi pensado para a rotina real da casa. A dona cozinha e não tem tempo de ficar confirmando reserva, então a
+reserva se confirma sozinha e aparece no painel da equipe. Se quiser, o cliente avisa o restaurante pelo WhatsApp, com a
+mensagem já pronta.
 
 ## Funcionalidades
 
-- **Reserva online:** o cliente escolhe dia e número de pessoas, vê só os horários com lugar e recebe um código na
-  hora. Grupos com mais de 8 pessoas são encaminhados para o WhatsApp.
-- **Cardápio em três abas (Almoço, Café e lanches, Bebidas):** 64 itens na ordem do cardápio impresso, busca em
-  todas as abas ignorando acentos, preço em reais ou "Consulte" e barra de categorias que acompanha a rolagem.
-  Cada aba tem link próprio (`/cardapio?aba=cafe`).
-- **Página inicial:** especialidades da chef, bebidas, eventos e música ao vivo, galeria, avaliações reais do
-  Tripadvisor, perguntas frequentes e mapa.
+- **Reserva online:** o cliente escolhe quantas pessoas, o dia e o horário. Horário lotado aparece riscado e não dá para
+  escolher. A confirmação sai na hora, com um botão que abre o WhatsApp do restaurante com a mensagem pronta. Grupos com
+  mais de 8 pessoas são encaminhados para o WhatsApp.
+- **Cardápio em três abas (Almoço, Café e lanches, Bebidas):** 64 itens na ordem do cardápio impresso, com preço em reais
+  ou "Consulte".
+- **Página inicial:** cardápio, fotos da casa, a chef, encomendas, avaliações do Tripadvisor, reserva, horário de
+  funcionamento, perguntas frequentes e endereço. Na abertura, fotos da casa e dos pratos ganham profundidade com WebGL;
+  em aparelho que não dá conta, elas ficam paradas.
 - **Painel da equipe (`/admin`):** as reservas do dia em ordem de horário, feito para usar no celular durante o
   serviço. Mostra o total de pessoas e quantas já chegaram, abre o WhatsApp do cliente e muda a situação da reserva
   com um toque. Só entram admin e atendente.
 - **Bot no WhatsApp (pronto, ainda não ligado):** o cliente reserva, consulta e cancela por menus e botões, com as
   mesmas regras do site. A dona manda "hoje" ou "amanhã" e recebe a lista de reservas. Quando o bot não resolve, ele
   chama uma pessoa e fica quieto por 12 horas.
-- **LGPD:** consentimento explícito, política de privacidade e, na API, exportação e exclusão (anonimização) dos
-  dados do titular.
-- **Responsivo e acessível:** funciona do celular ao desktop, todas as imagens têm descrição e as animações
+- **LGPD:** aceite da política de privacidade na reserva, dados pessoais da reserva apagados 1 ano depois e, na API,
+  exportação e exclusão (anonimização) dos dados de quem tem conta.
+- **Responsivo e acessível:** funciona do celular ao desktop, as imagens têm descrição para leitor de tela e as animações
   respeitam a opção de "reduzir movimento" do sistema.
 
 ## Telas
 
 | Cardápio | Reserva |
 |---|---|
-| ![Cardápio com categorias e preços](docs/screenshots/cardapio.webp) | ![Formulário de reserva com horários livres](docs/screenshots/reserva.webp) |
-| **Especialidades** | **Avaliações** |
-| ![Especialidades: massas, peixes e sobremesas](docs/screenshots/especialidades.webp) | ![Carrossel de avaliações do Tripadvisor](docs/screenshots/avaliacoes.webp) |
+| ![Cardápio com o quadro de sugestões do chef e os preços](docs/screenshots/cardapio.webp) | ![Reserva com dias e horários livres](docs/screenshots/reserva.webp) |
+| **Varanda** | **Painel da equipe (dados inventados)** |
+| ![Foto da varanda de madeira, de frente pro jardim](docs/screenshots/varanda.webp) | ![Painel com as reservas de um dia de exemplo](docs/screenshots/painel.webp) |
 
 <p align="center"><img src="docs/screenshots/celular.webp" alt="Site no celular" width="260"></p>
 
@@ -60,26 +62,26 @@ então a reserva se confirma sozinha e chega no WhatsApp dela.
 
 | Parte | Ferramentas |
 |---|---|
-| **Site** | React 19, TypeScript, Vite, Tailwind CSS 4, React Router |
+| **Site** | HTML, CSS e JavaScript, sem framework |
+| **Painel** | React 19, TypeScript, Vite, Tailwind CSS 4 |
 | **API** | Node.js, Fastify 5, TypeScript, Zod |
 | **Banco** | PostgreSQL com Drizzle ORM e migrações versionadas |
 | **Testes** | Vitest, Testing Library e PGlite (Postgres real rodando em memória) |
-| **Infra** | Docker, GitHub Actions, Vercel (site), Render (API) e Neon (banco) |
+| **Infra** | Docker, GitHub Actions, Cloudflare (site e painel), Render (API) e Neon (banco) |
 
 ## Arquitetura
 
 ```mermaid
 flowchart LR
-    U([Cliente]) --> V["Vercel<br/>site React"]
-    V -- "/api/* (rewrite)" --> R["Render<br/>API Fastify em Docker"]
+    U([Cliente e equipe]) --> C["Cloudflare<br/>site e painel"]
+    C -- "/api/* (Worker)" --> R["Render<br/>API Fastify em Docker"]
     R --> N[("Neon<br/>PostgreSQL")]
-    U -. "aviso da reserva" .-> W([WhatsApp do restaurante])
-    U -- "conversa com o bot" --> M["Meta<br/>WhatsApp Cloud API"]
-    M -- "webhook assinado" --> R
+    U -. "mensagem pronta, se o cliente enviar" .-> W([WhatsApp do restaurante])
+    M["Meta<br/>WhatsApp Cloud API<br/>(bot, ainda desligado)"] -. "webhook assinado" .-> R
 ```
 
-O site repassa `/api/*` para a API pela própria Vercel. Para o navegador, site e API ficam no mesmo endereço,
-então não há problema de CORS e o cookie de sessão pode ser `SameSite=Strict`.
+Um Worker da Cloudflare repassa `/api/*` para a API. Para o navegador, site e API ficam no mesmo endereço, então não há
+problema de CORS e o cookie de sessão pode ser `SameSite=Strict`. O endereço antigo, na Vercel, manda para o novo.
 
 ## Destaques técnicos
 
@@ -102,10 +104,11 @@ então não há problema de CORS e o cookie de sessão pode ser `SameSite=Strict
   Mudar um preço é editar uma linha e dar push.
 - **Regras no servidor:** o preço de um pedido sempre vem do banco, nunca do navegador, e os horários são
   calculados no fuso do restaurante, não no do celular do cliente.
-- **LGPD de verdade:** o consentimento é gravado com a versão da política, há trilha de auditoria e a exclusão
-  anonimiza os dados mantendo o histórico. Os detalhes estão em [docs/LGPD.md](docs/LGPD.md).
+- **LGPD de verdade:** a API recusa reserva sem o aceite da política. Uma rotina apaga os dados pessoais das reservas com
+  mais de 1 ano, quando a API liga e uma vez por dia, e mantém só o registro anônimo. Há trilha de auditoria das ações da
+  equipe. Os detalhes estão em [docs/LGPD.md](docs/LGPD.md).
 
-**187 testes automatizados** (137 na API e 50 no site) rodam a cada push no GitHub Actions, junto com a checagem de
+**195 testes automatizados**, 145 deles na API, rodam a cada push no GitHub Actions, junto com a checagem de
 tipos, o build e a construção da imagem Docker.
 
 ## Estrutura
@@ -117,9 +120,10 @@ apps/
     src/db/       schema, migrações, seed
     drizzle/      migrações SQL geradas
     test/         testes de integração (PGlite) e de regras
-  web/            site React
-    src/pages/    páginas (início, cardápio, privacidade, painel)
-    src/components/ seções da página inicial
+  web/            site público e painel
+    site/         site público em HTML, CSS e JavaScript
+    src/          painel da equipe em React (e as páginas do site antigo)
+    cloudflare/   Worker que repassa /api para a API
 docs/             LGPD, deploy, identidade visual e prints
 ```
 
@@ -131,15 +135,17 @@ Só precisa do **Node 22+**. Em desenvolvimento a API usa um PostgreSQL embutido
 npm install
 cp .env.example .env          # já vem pronto para desenvolvimento
 npm run db:seed -w apps/api   # cria o cardápio e um usuário admin
-npm test                      # roda os 187 testes
+npm test                      # roda os 195 testes
 ```
 
 Depois, em dois terminais:
 
 ```bash
-npm run dev:api               # API em http://localhost:3333
-npm run dev:web               # site em http://localhost:5173
+npm run dev:api                                              # API em http://localhost:3333
+npm run build -w apps/web && npm run preview -w apps/web     # site e painel em http://localhost:4173
 ```
+
+Para mexer no painel, com atualização na hora: `npm run dev:web` e http://localhost:5173/admin.
 
 Para conversar com o bot no terminal, sem conta na Meta e sem mexer em nenhum banco:
 
@@ -174,12 +180,12 @@ Regras de horário, feriados e lotação: [apps/api/src/config/restaurant.ts](ap
 ## Próximos passos
 
 - [ ] Ligar o bot do WhatsApp num número próprio ([passo a passo](docs/DEPLOY.md#bot-do-whatsapp))
-- [ ] Perfil no Google e domínio próprio
+- [ ] Perfil no Google
 - [ ] Delivery: a API de pedidos já está pronta e testada, mas o restaurante decidiu não oferecer por enquanto
 
 ## Créditos
 
 Desenvolvido por **Pedro Augusto Xavier Machado** ([GitHub](https://github.com/pedro-augusto-xavier)).
 
-Código sob a [licença MIT](LICENSE). As fotos ilustrativas de pratos e bebidas são do [Unsplash](https://unsplash.com).
+Código sob a [licença MIT](LICENSE). As fotos ilustrativas das páginas antigas em React são do [Unsplash](https://unsplash.com).
 As fotos, o cardápio e a marca do Empório Gigi Prado pertencem ao restaurante.
