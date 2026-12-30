@@ -29,6 +29,18 @@ export interface RestaurantConfig {
   holidays: Readonly<Record<string, Holiday>>;
 }
 
+/** Férias da casa, do primeiro ao último dia fechado. O site avisa sozinho e tira o aviso no dia seguinte ao último. */
+export const vacation = { from: '2026-12-31', until: '2027-01-13' };
+
+/** Um dia fechado pra cada data do período, com o ano na chave (ganha do feriado que repete todo ano). */
+export function closedDays(name: string, from: string, until: string): Record<string, Holiday> {
+  const days: Record<string, Holiday> = {};
+  for (let t = Date.parse(from); t <= Date.parse(until); t += 86_400_000) {
+    days[new Date(t).toISOString().slice(0, 10)] = { name, hours: [] };
+  }
+  return days;
+}
+
 export const defaultRestaurantConfig: RestaurantConfig = {
   utcOffset: '-03:00',
   slotMinutes: 30,
@@ -53,6 +65,7 @@ export const defaultRestaurantConfig: RestaurantConfig = {
   // 28/12/2026 que não abre. TODO: confirmar os demais com ela.
   // Abre no feriado? Apague a linha (horário normal) ou preencha hours, ex: [['11:00', '16:00']].
   holidays: {
+    ...closedDays('Férias', vacation.from, vacation.until),
     '01-01': { name: 'Ano Novo', hours: [] },
     '04-21': { name: 'Tiradentes', hours: [] },
     '05-01': { name: 'Dia do Trabalho', hours: [] },
