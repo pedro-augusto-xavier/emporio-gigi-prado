@@ -214,23 +214,33 @@ function dito(k){ dt = k; dtempo = 0; $('dito').innerHTML = `<p>${palavras('“'
 
 /* ================= horário da casa (horario.js, gerado das regras da API) ================= */
 const DIAS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'], MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+/* fechamentos: as férias publicadas junto com o site e os que a equipe marca no painel (/api/closures). Datas "AAAA-MM-DD" se comparam como texto */
+const FIXOS = HORARIO.ferias ? [{...HORARIO.ferias, nome:'Férias'}] : []; let fechamentos = FIXOS;
+// um emendado no outro vira um aviso só, até o último dia
+const emenda = l => [...l].sort((a,b) => a.de < b.de ? -1 : 1).reduce((s,f) => { const u = s.at(-1); if (u && Date.parse(f.de) <= Date.parse(u.ate)+864e5){ if (f.ate > u.ate) u.ate = f.ate; } else s.push({...f}); return s; },[]);
 const hora = t => `${Math.floor(t)}h${t%1 ? String(Math.round(t%1*60)).padStart(2,'0') : ''}`;
 const la = () => new Date(Date.now()-3*36e5), dois = n => String(n).padStart(2,'0'); // hora de Mury, em qualquer lugar do mundo
 const jaE = () => { const d = la(); return d.getUTCHours()+d.getUTCMinutes()/60; };
-function dia(k){ const d = la(); d.setUTCDate(d.getUTCDate()+k); const mes = d.getUTCMonth(), n = d.getUTCDate(), sem = d.getUTCDay(), md = `${dois(mes+1)}-${dois(n)}`, iso = `${d.getUTCFullYear()}-${md}`, fer = HORARIO.feriados[iso] || HORARIO.feriados[md]; return {k, n, mes, sem, iso, fer, h:fer ? fer.h : HORARIO.dias[sem]}; }
-// férias: o aviso aparece enquanto o último dia não passou (datas "AAAA-MM-DD" se comparam como texto)
+function dia(k){ const d = la(); d.setUTCDate(d.getUTCDate()+k); const mes = d.getUTCMonth(), n = d.getUTCDate(), sem = d.getUTCDay(), md = `${dois(mes+1)}-${dois(n)}`, iso = `${d.getUTCFullYear()}-${md}`, fecha = fechamentos.find(f => f.de <= iso && iso <= f.ate), fer = fecha ? {nome:fecha.nome, h:null} : HORARIO.feriados[iso] || HORARIO.feriados[md]; return {k, n, mes, sem, iso, fer, fecha, h:fer ? fer.h : HORARIO.dias[sem]}; }
 const extenso = x => `${x.n === 1 ? '1º' : x.n} de ${MESES[x.mes]}`;
-function ferias(){
- const f = HORARIO.ferias, hoje = dia(0).iso; if (!f || hoje > f.ate) return null;
- const k = iso => Math.round((Date.parse(iso)-Date.parse(hoje))/864e5), ja = hoje >= f.de, ate = extenso(dia(k(f.ate)));
- let v = k(f.ate)+1; while (!dia(v).h) v++; const volta = dia(v);
- return {ja, ate, volta, curto:ja ? `Estamos de férias até ${ate}.` : `Entramos de férias de ${extenso(dia(k(f.de)))} a ${ate}.`, abre:`Voltamos ${DIAS[volta.sem].toLowerCase()}, ${extenso(volta)}, às ${hora(volta.h[0])}.`};
+const AVISA_ANTES = 15, daquiA = iso => Math.round((Date.parse(iso)-Date.parse(dia(0).iso))/864e5), periodo = f => `de ${extenso(dia(daquiA(f.de)))} a ${extenso(dia(daquiA(f.ate)))}`;
+// o fechamento que vale agora, ou o próximo, se já tá perto. Sai sozinho no dia seguinte ao último
+function aviso(){
+ const hoje = dia(0).iso, f = fechamentos.find(f => hoje <= f.ate); if (!f || daquiA(f.de) > AVISA_ANTES) return null;
+ const ja = hoje >= f.de, um = f.de === f.ate, fim = dia(daquiA(f.ate)), ate = extenso(fim), ferias = /^f[ée]rias$/i.test(f.nome), motivo = ` (${f.nome})`;
+ let v = fim.k+1; while (!dia(v).h) v++; const volta = dia(v);
+ const curto = ferias && !um ? (ja ? `Estamos de férias até ${ate}.` : `Entramos de férias ${periodo(f)}.`)
+  : ja ? (um ? `Hoje não abrimos${motivo}.` : `Estamos fechados até ${ate}${motivo}.`) : um ? `Não abrimos ${DIAS[fim.sem].toLowerCase()}, ${ate}${motivo}.` : `Fechamos ${periodo(f)}${motivo}.`;
+ return {f, ja, curto, placa:[ferias ? 'FÉRIAS' : 'FECHADO', um ? 'hoje' : `até ${ate}`], falaPlaca:um ? 'fechado hoje' : `${ferias ? 'de férias' : 'fechado'} até ${ate}`, abre:`Voltamos ${DIAS[volta.sem].toLowerCase()}, ${extenso(volta)}, às ${hora(volta.h[0])}.`};
 }
+const limpo = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`); // o motivo é escrito à mão no painel
+let avisado = null;
 const PLACA = $('placa').querySelector('.quadrinho').innerHTML, PLACA_FALA = $('placa').getAttribute('aria-label');
-function avisaFerias(f){
- todos('[data-ferias]').forEach(p => { p.hidden = !f; const t = f ? `<b>${f.curto}</b> ${f.abre}` : ''; if (p.innerHTML !== t) p.innerHTML = t; });
- const ja = !!f?.ja, q = $('placa').querySelector('.quadrinho'), t = ja ? `<b>FÉRIAS</b><small>até ${f.ate}</small>` : PLACA;
- if (q.innerHTML !== t){ q.innerHTML = t; $('placa').setAttribute('aria-label', ja ? `Placa: de férias até ${f.ate}` : PLACA_FALA); }
+function avisaFechado(f){
+ const t = f ? `<b>${limpo(f.curto)}</b> ${f.abre}` : ''; if (t === avisado) return; avisado = t;
+ todos('[data-ferias]').forEach(p => { p.hidden = !f; p.innerHTML = t; });
+ const d = document.querySelector('#faq p'); if (d) d.innerHTML = respostaHorario();
+ $('placa').querySelector('.quadrinho').innerHTML = f?.ja ? `<b${f.placa[0] === 'FECHADO' ? ' class="justo"' : ''}>${f.placa[0]}</b><small>${f.placa[1]}</small>` : PLACA; $('placa').setAttribute('aria-label', f?.ja ? `Placa: ${f.falaPlaca}` : PLACA_FALA);
 }
 // hoje só entra na lista enquanto ainda dá pra reservar; quem diz os horários livres é a API
 const aindaDa = d => !!d.h && (d.k > 0 || Math.ceil((jaE()+HORARIO.antecedencia)/HORARIO.passo)*HORARIO.passo <= d.h[1]-HORARIO.duracao);
@@ -252,14 +262,14 @@ function situacao(){
  const d = dia(0), t = jaE(), on = !!d.h && t >= d.h[0] && t < d.h[1]; let txt;
  if (on) txt = `Aberto agora, até as ${hora(d.h[1])}`;
  else { let k = d.h && t < d.h[0] ? 0 : 1; while (!dia(k).h) k++; const p = dia(k); txt = `Fechado agora. Abre ${k ? k === 1 ? 'amanhã' : k < 7 ? DIAS[p.sem].toLowerCase() : `dia ${p.n}` : 'hoje'}, às ${hora(p.h[0])}`; }
- const f = ferias(); avisaFerias(f); if (f?.ja) txt = `${f.curto} ${f.abre}`;
+ const f = aviso(); avisaFechado(f); if (f?.ja) txt = `${f.curto} ${f.abre}`;
  $('agora').textContent = txt; $('agora').classList.toggle('sim',on);
  todos('#semana li').forEach(l => { const eh = +l.dataset.sem === d.sem; l.classList.toggle('hoje',eh); l.classList.toggle('feriado',eh && !!d.fer); const hs = eh ? d.h : HORARIO.dias[+l.dataset.sem]; l.lastElementChild.textContent = hs ? `${hora(hs[0])} às ${hora(hs[1])}` : 'Fechado'; if (eh) l.setAttribute('aria-current','date'); else l.removeAttribute('aria-current'); const u = l.querySelector('u'); if (u){ u.hidden = !(eh && on); u.style.left = `${(t-CEDO)/(TARDE-CEDO)*100}%`; } });
  const h = d.h || (() => { let k = 1; while (!dia(k).h) k++; return dia(k).h; })(), p = a => `${(Math.sin(a*Math.PI/6)*77).toFixed(2)} ${(-Math.cos(a*Math.PI/6)*77).toFixed(2)}`;
  $('arco').setAttribute('d',`M${p(h[0])}A77 77 0 ${h[1]-h[0] > 6 ? 1 : 0} 1 ${p(h[1])}`);
- const nomeDo = x => `${x.n === 1 ? '1º' : x.n} de ${MESES[x.mes]} (${x.fer.nome})`, fs = [], es = [];
- for (let k = 0; k < 45; k++){ const x = dia(k); if (x.fer?.nome === 'Férias') continue; if (x.fer?.h) es.push(`${nomeDo(x)}: das ${hora(x.h[0])} às ${hora(x.h[1])}.`); else if (x.fer && HORARIO.dias[x.sem]) fs.push(nomeDo(x)); }
- $('especial').textContent = (f && !f.ja ? `${f.curto} ${f.abre} ` : '')+(fs.length ? `Fechado em ${fs.join(' e ')}. ` : '')+es.join(' ');
+ const nomeDo = x => `${x.n === 1 ? '1º' : x.n} de ${MESES[x.mes]} (${x.fer.nome})`, fs = [], ps = [], es = [];
+ for (let k = 0; k < 45; k++){ const x = dia(k); if (x.fecha && (x.fecha === f?.f || ps.includes(x.fecha))) continue; if (x.fecha && x.fecha.de !== x.fecha.ate) ps.push(x.fecha); else if (x.fer?.h) es.push(`${nomeDo(x)}: das ${hora(x.h[0])} às ${hora(x.h[1])}.`); else if (x.fer && HORARIO.dias[x.sem]) fs.push(nomeDo(x)); }
+ $('especial').textContent = (f && !f.ja ? `${f.curto} ${f.abre} ` : '')+(fs.length+ps.length ? `Fechado ${[...(fs.length ? [`em ${fs.join(' e ')}`] : []), ...ps.map(p => `${periodo(p)} (${p.nome})`)].join(' e ')}. ` : '')+es.join(' ');
 }
 let giro = 0, minuto = -1; // ao aparecer, os ponteiros correm até a hora certa
 function relogio(d = 0){
@@ -315,7 +325,7 @@ async function busca(demora = 0, quieto = false){
  const lento = quieto ? 0 : setTimeout(() => { if (vale()){ ver.fase = 'acordando'; horas(); } },5000);
  try {
   const r = await vagas(g.d.iso,res.n,vale); if (!vale()) return;
-  ver = {fase:'pronto', slots:r.slots, feriado:r.closedHoliday, em:Date.now()};
+  ver = {fase:'pronto', slots:r.slots, feriado:r.closedHoliday, em:Date.now()}; if (r.closedHoliday) buscaFechamentos();
  } catch (e) { if (!vale()) return; if (quieto){ return; } ver = {fase:'erro', msg:e.message}; }
  finally { clearTimeout(lento); }
  horas();
@@ -323,7 +333,7 @@ async function busca(demora = 0, quieto = false){
 function horas(){
  const g = AGENDA[res.dia], ss = ver.fase === 'pronto' && g ? ver.slots.filter(s => !cedo(s)) : [], tem = ss.some(s => s.available), foco = document.activeElement?.dataset?.hora;
  if (ver.fase === 'pronto' && !ss.some(s => s.available && s.startsAt === res.hora)) res.hora = null;
- $('dicah').textContent = !g ? 'Escolha o dia pra ver os horários livres.' : ver.fase === 'buscando' ? 'Buscando os horários livres...'
+ $('dicah').textContent = !g ? todos('[data-dia]').length ? 'Escolha o dia pra ver os horários livres.' : `Não abrimos nos próximos ${HORARIO.maxDias} dias.` : ver.fase === 'buscando' ? 'Buscando os horários livres...'
   : ver.fase === 'acordando' ? 'A agenda tá abrindo. Na primeira vez pode levar até um minuto.' : ver.fase === 'erro' ? ver.msg
   : ver.feriado ? `Não abrimos neste dia (${ver.feriado}). Escolha outro dia, por favor.` : !ss.length ? 'Não há mais horários pra este dia. Escolha outro dia.'
   : !tem ? 'Este dia já está lotado pra esse número de pessoas. Que tal outro dia?' : `${DIAS[g.d.sem]}, das ${hora(g.d.h[0])} às ${hora(g.d.h[1])}.`;
@@ -363,7 +373,30 @@ function refazAgenda(){
  if (ver.fase !== 'buscando' && ver.fase !== 'acordando') horas();
 }
 const acerta = () => { if (document.hidden) return; refazAgenda(); situacao(); if (ver.fase === 'pronto' && Date.now()-ver.em > 12e4) busca(0,true); };
-document.addEventListener('visibilitychange', acerta); setInterval(acerta,30000);
+document.addEventListener('visibilitychange', () => { acerta(); if (!document.hidden && Date.now()-perguntou > 6e5) buscaFechamentos(); }); setInterval(acerta,30000);
+/* pergunta à API se a casa fecha. Sem resposta, a página segue com o que já sabe: quem barra a reserva é a API */
+let perguntou = 0;
+async function buscaFechamentos(){
+ const meu = perguntou = Date.now();
+ for (let k = 0; k < 6; k++){
+  let r = null, l = null; try { r = await fetch('/api/closures',{headers:{Accept:'application/json'}, signal:AbortSignal.timeout(60000)}); l = r.ok ? await r.json() : null; } catch {}
+  if (meu !== perguntou) return;
+  if (Array.isArray(l)) poeFechamentos(l);
+  if (Array.isArray(l) && !r.headers.get('x-gigi-copia') || r?.status === 404) return; // 404: API ainda sem essa parte
+  await espera(l ? 45000 : 6000+k*3000); if (meu !== perguntou || l && k) return; // veio a cópia guardada: confere só mais uma vez
+ }
+}
+function poeFechamentos(l){
+ const novo = emenda([...FIXOS, ...l.map(c => ({de:c.from, ate:c.until, nome:c.reason}))]); if (JSON.stringify(novo) === JSON.stringify(fechamentos)) return;
+ fechamentos = novo; refazAgenda(); situacao(); fichaGoogle(l);
+}
+// a ficha que o Google lê sai pronta com os feriados; os dias fechados pelo painel entram aqui
+const FICHA = document.querySelector('script[type="application/ld+json"]'), FICHA_PRONTA = FICHA.textContent;
+function fichaGoogle(l){
+ const d = JSON.parse(FICHA_PRONTA), fora = e => l.some(c => c.from <= e.validFrom && e.validFrom <= c.until);
+ d.specialOpeningHoursSpecification = [...d.specialOpeningHoursSpecification.filter(e => !fora(e)), ...l.map(c => ({'@type':'OpeningHoursSpecification', validFrom:c.from, validThrough:c.until, opens:'00:00', closes:'00:00'}))];
+ FICHA.textContent = JSON.stringify(d);
+}
 
 /* ================= reserva: envio ================= */
 const pedido = $('pedido'), campo = n => pedido.elements[n];
@@ -420,9 +453,10 @@ function feita(r){
 
 /* ================= dúvidas ================= */
 const lista = (() => { const g = []; SEMANA.forEach(d => { const h = HORARIO.dias[d], t = h ? `das ${hora(h[0])} às ${hora(h[1])}` : 'fechado', u = g.at(-1); if (u?.t === t) u.d.push(DIAS[d]); else g.push({t,d:[DIAS[d]]}); }); return g.map(x=>`${x.d.map((n,k)=>k ? n.toLowerCase() : n).join(' e ')}: ${x.t}`).join('<br>'); })();
+function respostaHorario(){ const f = aviso(); return (f ? `${limpo(f.curto)} ${f.abre}<br>` : '')+lista; }
 const fala = (t,m) => `<a href="${zap(m)}" target="_blank" rel="noopener">${t}</a>`;
 $('faq').innerHTML = [
- ['Qual é o horário de funcionamento?',(f => f ? `${f.curto} ${f.abre}<br>` : '')(ferias())+lista],
+ ['Qual é o horário de funcionamento?',respostaHorario()],
  ['É preciso fazer reserva?','Não é obrigatório, mas a casa tem poucas mesas. No fim de semana, a reserva garante o seu lugar.'],
  ['Tem opções vegetarianas?','Tem: Prato da Horta, Estrogonofe de Cogumelos, Rosti de Cogumelos e Massa Empório com Cogumelos.'],
  ['Posso levar meu cachorro?','Pode! Seu cachorro é bem-vindo pra almoçar com a família.'],
@@ -565,5 +599,6 @@ if (parado) idade = 3.2;
 })();
 // a API dorme sem uso: assim que a pessoa começa a descer, um toque já vai acordando a agenda
 addEventListener('scroll', () => fetch('/api/health').then(r => { if (r.ok) falou = Date.now(); }).catch(() => {}), {once:true, passive:true});
+buscaFechamentos();
 requestAnimationFrame(quadro);
 }

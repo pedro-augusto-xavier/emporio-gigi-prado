@@ -76,7 +76,7 @@ section{position:relative}
 @keyframes sacode{0%{transform:rotate(0)}15%{transform:rotate(17deg)}35%{transform:rotate(-13deg)}55%{transform:rotate(8deg)}75%{transform:rotate(-5deg)}100%{transform:rotate(-3.2deg)}}
 .fita{position:absolute;top:0;left:50%;width:3px;height:34px;background:linear-gradient(90deg,#9dbb6b,#6f9143);transform-origin:50% 0;transform:rotate(48deg)}.f2{transform:rotate(-48deg)}
 .quadrinho{display:block;position:relative;background:linear-gradient(160deg,#f5cf75,#e9b651);border:6px solid #2b1c14;border-radius:3px;box-shadow:inset 0 0 0 1px #c98f3c,0 8px 18px rgb(20 28 15/.35);padding:9px 0 8px;color:#33251b;line-height:1.1}
-.quadrinho b{display:block;font:600 19px/1 Cormorant,serif;letter-spacing:.13em;margin-right:-.13em}.quadrinho small{display:block;font-size:10.5px;font-weight:500;margin-top:3px;white-space:nowrap}
+.quadrinho b{display:block;font:600 19px/1 Cormorant,serif;letter-spacing:.13em;margin-right:-.13em}.quadrinho b.justo{letter-spacing:.02em;margin-right:-.02em}.quadrinho small{display:block;font-size:10.5px;font-weight:500;margin-top:3px;white-space:nowrap}
 .ramo{position:absolute;pointer-events:none;overflow:visible}
 .ramo .cabo{fill:none;stroke:#7f9a5c;stroke-width:2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
 .ramo .f{transform:scale(0)}

@@ -15,6 +15,6 @@ export default defineConfig({
   build: { rolldownOptions: { input: 'admin.html' } },
   test: {
     environment: 'jsdom',
-    include: ['test/**/*.test.tsx'],
+    include: ['test/**/*.test.{ts,tsx}'],
   },
 });
