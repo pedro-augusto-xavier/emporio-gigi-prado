@@ -60,8 +60,15 @@ async function open(now: string, answers: Answer[]) {
 
   const text = (selector: string) => window.document.querySelector(selector)!.textContent!;
   const shot = () => ({
-    notice: window.document.querySelector('.texto [data-ferias]').hidden ? null : text('.texto [data-ferias]'),
-    sign: text('#placa .quadrinho'),
+    /** O título da abertura. Com a casa fechada, ele é a notícia, e não sobra outro aviso na tela. */
+    title: [...window.document.querySelectorAll('#frase .w')].map((w) => (w as Element).textContent).join(' '),
+    /** O mesmo título, linha por linha: só o <br> quebra. */
+    lines: (window.document.querySelector('#frase').innerHTML as string).split(/<br>/).map((l) => l.replace(/<[^>]*>/g, '').trim()),
+    under: text('#sub').replaceAll('\u00a0', ' '),
+    closed: window.document.querySelector('#inicio').classList.contains('fechada') as boolean,
+    button: [text('.texto .acoes .cheio'), window.document.querySelector('.texto .acoes .cheio').getAttribute('href')],
+    soon: window.document.querySelector('.texto [data-ferias]').hidden ? null : text('.texto [data-ferias]'),
+    form: window.document.querySelector('.pedido [data-ferias]').hidden ? null : text('.pedido [data-ferias]'),
     now: text('#agora'),
     special: text('#especial'),
     faq: text('#faq p'),
@@ -84,9 +91,11 @@ describe('férias fixas do código, até 13/01/2027', () => {
   it('seguem iguais com a API vazia, fora do ar ou ainda sem essa parte', async () => {
     for (const answer of [{}, 'offline', { status: 404 }] as Answer[]) {
       const { settled } = await open('2027-01-05T12:00:00-03:00', [answer]);
-      expect(settled.notice).toBe('Estamos de férias até 13 de janeiro. Voltamos quinta, 14 de janeiro, às 11h.');
-      expect(settled.sign).toBe('FÉRIASaté 13 de janeiro');
-      expect(settled.now).toBe(settled.notice);
+      expect(settled.form).toBe('Estamos de férias até 13 de janeiro. Voltamos quinta, 14 de janeiro, às 11h.');
+      expect([settled.title, settled.under]).toEqual(['De férias até 13 de janeiro', 'Voltamos quinta, dia 14, às 11h.']);
+      expect(settled.soon).toBeNull();
+      expect(settled.button).toEqual(['Reservar pra volta', '#reservar']);
+      expect(settled.now).toBe(settled.form);
       expect(settled.days[0]).toBe('qui, 14 jan');
       expect(settled.special).not.toMatch(/Férias/);
     }
@@ -94,7 +103,7 @@ describe('férias fixas do código, até 13/01/2027', () => {
 
   it('esticadas pelo painel, viram um aviso só', async () => {
     const { settled } = await open('2027-01-05T12:00:00-03:00', [closure('2027-01-14', '2027-01-17', 'Férias')]);
-    expect(settled.notice).toBe('Estamos de férias até 17 de janeiro. Voltamos quarta, 20 de janeiro, às 11h.');
+    expect(settled.form).toBe('Estamos de férias até 17 de janeiro. Voltamos quarta, 20 de janeiro, às 11h.');
     expect(settled.days[0]).toBe('qua, 20 jan');
   });
 });
@@ -103,17 +112,17 @@ describe('fechamento marcado no painel', () => {
   it('sem nada marcado, a página é a de sempre', async () => {
     const { first, settled } = await open('2027-02-17T12:00:00-03:00', [{}]);
     expect(settled).toEqual(first);
-    expect(settled.notice).toBeNull();
-    expect(settled.sign).toBe('ABERTOquarta a domingo');
+    expect(settled.form).toBeNull();
+    expect(settled).toMatchObject({ closed: false, title: 'Um cantinho no meio do verde', soon: null, button: ['Reservar mesa', '#reservar'] });
     expect(settled.now).toBe('Aberto agora, até as 18h');
   });
 
-  it('fechado hoje: aviso, placa, horário, dúvidas, dias da reserva e ficha do Google', async () => {
+  it('fechado hoje: bilhete, aviso, horário, dúvidas, dias da reserva e ficha do Google', async () => {
     const { first, settled } = await open('2027-02-17T12:00:00-03:00', [closure('2027-02-17', '2027-02-19')]);
-    expect(first.notice).toBeNull();
-    expect(settled.notice).toBe('Estamos fechados até 19 de fevereiro (Manutenção). Voltamos sábado, 20 de fevereiro, às 11h.');
-    expect(settled.sign).toBe('FECHADOaté 19 de fevereiro');
-    expect(settled.now).toBe(settled.notice);
+    expect(first.form).toBeNull();
+    expect(settled.form).toBe('Estamos fechados até 19 de fevereiro (Manutenção). Voltamos sábado, 20 de fevereiro, às 11h.');
+    expect(settled).toMatchObject({ closed: true, title: 'Fechados até 19 de fevereiro', under: 'Voltamos sábado, dia 20, às 11h.\nA casa está em manutenção.', soon: null });
+    expect(settled.now).toBe(settled.form);
     expect(settled.faq).toContain('Estamos fechados até 19 de fevereiro');
     expect(first.days[0]).toBe('qua, 17 fev');
     expect(settled.days[0]).toBe('sáb, 20 fev');
@@ -122,43 +131,54 @@ describe('fechamento marcado no painel', () => {
     ]);
   });
 
+  it('o título fica em duas linhas, e o motivo escrito à mão sai como foi escrito', async () => {
+    const { settled } = await open('2027-02-17T12:00:00-03:00', [closure('2027-02-17', '2027-02-19', 'Troca do telhado')]);
+    expect(settled.lines).toEqual(['Fechados até', '19 de fevereiro']);
+    expect(settled.under).toBe('Voltamos sábado, dia 20, às 11h.\nTroca do telhado.');
+    const today = await open('2027-02-17T12:00:00-03:00', [closure('2027-02-17')]);
+    expect(today.settled.lines).toEqual(['Hoje a casa', 'não abre']);
+  });
+
   it('um dia só', async () => {
     const today = await open('2027-02-17T12:00:00-03:00', [closure('2027-02-17', '2027-02-17', 'Evento fechado')]);
-    expect(today.settled.notice).toBe('Hoje não abrimos (Evento fechado). Voltamos quinta, 18 de fevereiro, às 11h.');
-    expect(today.settled.sign).toBe('FECHADOhoje');
+    expect(today.settled.form).toBe('Hoje não abrimos (Evento fechado). Voltamos quinta, 18 de fevereiro, às 11h.');
+    expect([today.settled.title, today.settled.under]).toEqual(['Hoje a casa não abre', 'Voltamos quinta, dia 18, às 11h.\nA casa está reservada pra um evento.']);
     const soon = await open('2027-02-17T12:00:00-03:00', [closure('2027-02-20', '2027-02-20', 'Evento fechado')]);
-    expect(soon.settled.notice).toBe('Não abrimos sábado, 20 de fevereiro (Evento fechado). Voltamos domingo, 21 de fevereiro, às 11h.');
-    expect(soon.settled.sign).toBe('ABERTOquarta a domingo');
+    expect(soon.settled.form).toBe('Não abrimos sábado, 20 de fevereiro (Evento fechado). Voltamos domingo, 21 de fevereiro, às 11h.');
+    expect(soon.settled).toMatchObject({ closed: false, soon: soon.settled.form });
     expect(soon.settled.now).toBe('Aberto agora, até as 18h');
   });
 
   it('no dia seguinte ao último, à meia-noite de Brasília, sai sozinho', async () => {
     const answer = closure('2027-02-17', '2027-02-19');
-    expect((await open('2027-02-19T23:59:00-03:00', [answer])).settled.notice).toMatch(/^Estamos fechados/);
+    expect((await open('2027-02-19T23:59:00-03:00', [answer])).settled.form).toMatch(/^Estamos fechados/);
     const { settled } = await open('2027-02-20T00:00:30-03:00', [answer]);
-    expect(settled.notice).toBeNull();
-    expect(settled.sign).toBe('ABERTOquarta a domingo');
+    expect(settled.form).toBeNull();
+    expect(settled).toMatchObject({ closed: false, title: 'Um cantinho no meio do verde' });
   });
 
   it('longe ainda: sem aviso no topo, mas o dia já sai da reserva e aparece no horário', async () => {
     const { settled } = await open('2027-02-17T12:00:00-03:00', [closure('2027-03-05', '2027-03-07')]); // faltam 16 dias
-    expect(settled.notice).toBeNull();
-    expect(settled.special).toMatch(/de 5 de março a 7 de março \(Manutenção\)/);
+    expect(settled.form).toBeNull();
+    expect(settled.special).toMatch(/de 5 a 7 de março \(Manutenção\)/);
     expect(settled.days).not.toContain('sex, 5 mar');
     const near = await open('2027-02-18T12:00:00-03:00', [closure('2027-03-05', '2027-03-07')]);
-    expect(near.settled.notice).toBe('Fechamos de 5 de março a 7 de março (Manutenção). Voltamos quarta, 10 de março, às 11h.');
+    expect(near.settled.form).toBe('Fechamos de 5 a 7 de março (Manutenção). Voltamos quarta, 10 de março, às 11h.');
   });
 
   it('fechado por mais de um mês: explica por que não há dia para escolher', async () => {
     const { settled } = await open('2027-02-17T12:00:00-03:00', [closure('2027-02-17', '2027-04-30', 'Obra')]);
     expect(settled.days).toEqual([]);
     expect(settled.hint).toBe('Não abrimos nos próximos 30 dias.');
-    expect(settled.notice).toMatch(/Voltamos domingo, 2 de maio/); // 1º de maio é feriado
+    expect(settled.button[0]).toBe('Falar com a casa');
+    expect(settled.button[1]).toMatch(/^https:\/\/wa\.me\/5522992339210\?text=/);
+    expect(settled.under).toContain('Voltamos domingo, 2 de maio, às 11h.');
+    expect(settled.form).toMatch(/Voltamos domingo, 2 de maio/); // 1º de maio é feriado
   });
 
   it('o motivo é texto: código escrito nele não roda nem vira página', async () => {
     const { settled, html } = await open('2027-02-17T12:00:00-03:00', [closure('2027-02-17', '2027-02-18', '<img src=x onerror=alert(1)>')]);
-    expect(settled.notice).toContain('(<img src=x onerror=alert(1)>)');
+    expect(settled.form).toContain('(<img src=x onerror=alert(1)>)');
     expect(html).not.toContain('<img src="x"');
   });
 
@@ -166,10 +186,10 @@ describe('fechamento marcado no painel', () => {
     const awake = closure('2027-02-17', '2027-02-19');
     const slept = await open('2027-02-17T12:00:00-03:00', [{ status: 503 }, 'offline', awake]);
     expect(slept.asked).toHaveLength(3);
-    expect(slept.settled.notice).toMatch(/^Estamos fechados/);
+    expect(slept.settled.form).toMatch(/^Estamos fechados/);
 
     const copied = await open('2027-02-17T12:00:00-03:00', [{ list: [], copy: true }, awake]);
     expect(copied.asked).toHaveLength(2);
-    expect(copied.settled.notice).toMatch(/^Estamos fechados/);
+    expect(copied.settled.form).toMatch(/^Estamos fechados/);
   });
 });
