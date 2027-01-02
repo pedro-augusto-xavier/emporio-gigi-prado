@@ -27,9 +27,14 @@ export interface RestaurantConfig {
    * Chave "MM-DD" repete todo ano; "AAAA-MM-DD" vale só naquele dia (e ganha da outra).
    */
   holidays: Readonly<Record<string, Holiday>>;
+  /** Férias publicadas junto com o código. O painel mostra, mas só muda aqui. Os outros fechamentos ele grava no banco. */
+  vacation?: { readonly from: string; readonly until: string };
 }
 
-/** Férias da casa, do primeiro ao último dia fechado. O site avisa sozinho e tira o aviso no dia seguinte ao último. */
+/**
+ * Férias da casa, do primeiro ao último dia fechado. O site avisa sozinho e tira o aviso no dia seguinte ao último.
+ * Próximos fechamentos: pelo painel (/admin, "Fechar o restaurante"), sem mexer aqui nem publicar.
+ */
 export const vacation = { from: '2026-12-31', until: '2027-01-13' };
 
 /** Um dia fechado pra cada data do período, com o ano na chave (ganha do feriado que repete todo ano). */
@@ -61,6 +66,7 @@ export const defaultRestaurantConfig: RestaurantConfig = {
     [['11:00', '19:00']], // sexta
     [['11:00', '19:00']], // sábado
   ],
+  vacation,
   // Feriados nacionais em que a casa fecha. No Natal abre no horário normal. 31/12 e 1º/1: a Gigi confirmou em
   // 28/12/2026 que não abre. TODO: confirmar os demais com ela.
   // Abre no feriado? Apague a linha (horário normal) ou preencha hours, ex: [['11:00', '16:00']].

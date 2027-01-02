@@ -6,6 +6,7 @@ import { audit } from '../../lib/audit.js';
 import { conflict, notFound } from '../../lib/errors.js';
 import { codeSchema, emailSchema, nameSchema, phoneSchema, uuidParam } from '../../lib/validation.js';
 import { getOptionalUser } from '../../plugins/auth.js';
+import { restaurantNow } from '../closures/service.js';
 import { closedHolidayName, hasRoom } from './availability.js';
 import {
   BLOCKING_STATUSES,
@@ -56,14 +57,15 @@ export const reservationRoutes: FastifyPluginAsync = async (app) => {
       })
       .parse(request.query);
 
-    const slots = await listSlots(app.db, config, app.now(), query.date, query.partySize);
+    const current = await restaurantNow(app.db, config, app.now());
+    const slots = await listSlots(app.db, current, app.now(), query.date, query.partySize);
 
     return {
       date: query.date,
       partySize: query.partySize,
       maxPartySize: config.maxPartySize,
-      /** Nome do feriado, quando a casa fecha nesse dia. */
-      closedHoliday: closedHolidayName(query.date, config),
+      /** Nome do feriado ou motivo do fechamento, quando a casa fecha nesse dia. */
+      closedHoliday: closedHolidayName(query.date, current),
       slots,
     };
   });
@@ -73,7 +75,8 @@ export const reservationRoutes: FastifyPluginAsync = async (app) => {
     const body = createBody.parse(request.body);
     const user = await getOptionalUser(request);
 
-    const reservation = await createReservation(app.db, config, app.now(), {
+    const current = await restaurantNow(app.db, config, app.now());
+    const reservation = await createReservation(app.db, current, app.now(), {
       ...body,
       userId: user?.sub,
       // Quem já tem conta aceitou a política no cadastro; visitante precisa aceitar agora.

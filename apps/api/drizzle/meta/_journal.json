@@ -43,6 +43,13 @@
       "when": 1798044503042,
       "tag": "0005_whatsapp_bot",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798891263639,
+      "tag": "0006_closures",
+      "breakpoints": true
     }
   ]
 }

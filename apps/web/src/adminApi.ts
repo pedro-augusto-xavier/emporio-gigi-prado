@@ -97,6 +97,57 @@ export function updateStatus(id: string, status: ReservationStatus): Promise<{ s
   });
 }
 
+// ---- Fechar o restaurante --------------------------------------------------
+
+/** Do primeiro ao último dia fechado (AAAA-MM-DD). */
+export interface ClosurePeriod {
+  from: string;
+  until: string;
+  /** Aparece para o cliente. */
+  reason: string;
+}
+
+/** Reserva de pé num dia em que a casa fecha. */
+export type ClosureReservation = Pick<AdminReservation, 'id' | 'name' | 'phone' | 'partySize' | 'startsAt'>;
+
+export interface Closure extends ClosurePeriod {
+  id: string;
+  reservations: ClosureReservation[];
+}
+
+export interface ClosureList {
+  closures: Closure[];
+  /** Férias publicadas junto com o site: aparecem aqui, mas não mudam pelo painel. */
+  fixed: ClosurePeriod | null;
+}
+
+export function fetchClosures(): Promise<ClosureList> {
+  return authed<ClosureList>('/api/admin/closures');
+}
+
+export function fetchClosureReservations(from: string, until: string): Promise<ClosureReservation[]> {
+  return authed(`/api/admin/closures/reservations?${new URLSearchParams({ from, until })}`);
+}
+
+export async function saveClosure(period: ClosurePeriod, id?: string): Promise<void> {
+  await authed(`/api/admin/closures${id ? `/${id}` : ''}`, {
+    method: id ? 'PUT' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(period),
+  });
+  refreshSiteCopy();
+}
+
+export async function removeClosure(id: string): Promise<void> {
+  await authed(`/api/admin/closures/${id}`, { method: 'DELETE' });
+  refreshSiteCopy();
+}
+
+/** O Cloudflare guarda a última resposta para quando a API está dormindo (cloudflare/worker.ts). Este pedido troca a cópia. */
+function refreshSiteCopy(): void {
+  void request('/api/closures').catch(() => undefined);
+}
+
 /** Sessão acabou ou a conta perdeu o acesso: volta para o login. */
 export function isSessionError(err: unknown): boolean {
   return err instanceof ApiError && (err.status === 401 || err.status === 403);

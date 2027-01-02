@@ -5,6 +5,7 @@ import {
   cancelMessage,
   canWarnAboutCancel,
   expectedPeople,
+  fetchClosures,
   fetchDay,
   formatPhone,
   isSessionError,
@@ -15,12 +16,15 @@ import {
   updateStatus,
   whatsappTo,
   type AdminReservation,
+  type ClosurePeriod,
   type ReservationStatus,
 } from '../adminApi';
 import { ApiError, formatTime } from '../api';
 import { Logo } from '../components/Logo';
 import { PhotoWall } from '../components/PhotoWall';
 import { ChevronIcon, WhatsAppIcon } from '../components/icons';
+import { button, dayTitle, figure, panel, primary, secondary } from './adminStyles';
+import { ClosuresView, type ClosureDraft } from './ClosuresView';
 
 /**
  * Reservas do dia para a dona e a equipe. Feita para o celular, com a mão ocupada:
@@ -42,22 +46,7 @@ const STATUS: Record<ReservationStatus, { label: string; className: string }> = 
   no_show: { label: 'Não veio', className: 'bg-pessego/25 text-[#7a2e1c]' },
 };
 
-const button =
-  'flex h-14 items-center justify-center gap-2 rounded-full px-5 text-lg font-medium whitespace-nowrap transition-[transform,background-color] active:scale-[0.98] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-folha';
-const primary = `${button} bg-folha text-creme hover:bg-folha-escura`;
-const secondary = `${button} border border-madeira/20 bg-white text-madeira hover:border-madeira/40`;
-const panel = 'rounded-2xl border border-madeira/10 bg-white';
-const figure = 'font-serif font-semibold lining-nums tabular-nums';
-
-const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' });
 const clock = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
-
-/** "Quarta, 23/12": curto o bastante para caber em uma linha no celular. */
-function dayTitle(date: string): string {
-  const name = weekday.format(new Date(`${date}T12:00:00Z`)).replace('-feira', '');
-  const [, month, day] = date.split('-');
-  return `${name.charAt(0).toUpperCase()}${name.slice(1)}, ${day}/${month}`;
-}
 
 const hourInRestaurant = new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' });
 
@@ -117,7 +106,7 @@ export function AdminPage() {
 
       {auth.status === 'checking' && <p className="mt-12 text-center text-madeira/70">Abrindo o painel...</p>}
       {auth.status === 'in' && (
-        <DayView onExpired={() => setAuth({ status: 'out', notice: 'Sua sessão acabou. Entre de novo, por favor.' })} />
+        <Panel onExpired={() => setAuth({ status: 'out', notice: 'Sua sessão acabou. Entre de novo, por favor.' })} />
       )}
     </div>
   );
@@ -204,9 +193,65 @@ type ListState =
   | { status: 'error'; message: string }
   | { status: 'ready'; list: AdminReservation[]; loadedAt: Date };
 
-function DayView({ onExpired }: { onExpired: () => void }) {
+/** As duas telas do painel: as reservas do dia e os fechamentos da casa. */
+function Panel({ onExpired }: { onExpired: () => void }) {
+  const [date, setDate] = useState(todayInRestaurant());
+  const [screen, setScreen] = useState<'day' | 'closures'>('day');
+  const [draft, setDraft] = useState<ClosureDraft>();
+
+  function openClosures() {
+    setScreen('closures');
+    window.scrollTo(0, 0);
+  }
+
+  /** Saiu sem ser para olhar uma reserva: o que estava preenchido não volta. */
+  function leaveClosures(day: string, kept?: ClosureDraft) {
+    setDraft(kept);
+    setDate(day);
+    setScreen('day');
+    window.scrollTo(0, 0);
+  }
+
+  return screen === 'day' ? (
+    <DayView date={date} setDate={setDate} onClosures={openClosures} onExpired={onExpired} />
+  ) : (
+    <ClosuresView date={date} draft={draft} onDay={leaveClosures} onExpired={onExpired} />
+  );
+}
+
+/** Leva para os fechamentos. No dia em que a casa não abre, diz por quê. */
+function ClosureBar({ closed, onOpen }: { closed?: ClosurePeriod; onOpen: () => void }) {
+  if (!closed) {
+    return (
+      <button type="button" onClick={onOpen} className={`${secondary} mt-4 w-full`}>
+        Fechar o restaurante
+      </button>
+    );
+  }
+  return (
+    <section aria-label="Casa fechada" className="mt-4 rounded-2xl bg-palha px-5 py-4">
+      <p className="text-xl font-semibold">Fechado neste dia</p>
+      <p className="wrap-break-word">{closed.reason}</p>
+      <button type="button" onClick={onOpen} className={`${secondary} mt-3 w-full`}>
+        Ver ou mudar
+      </button>
+    </section>
+  );
+}
+
+function DayView({
+  date,
+  setDate,
+  onClosures,
+  onExpired,
+}: {
+  date: string;
+  setDate: (date: string) => void;
+  onClosures: () => void;
+  onExpired: () => void;
+}) {
   const today = todayInRestaurant();
-  const [date, setDate] = useState(today);
+  const [closures, setClosures] = useState<ClosurePeriod[]>([]);
   const [reload, setReload] = useState(0);
   const [state, setState] = useState<ListState>({ status: 'loading' });
   const [error, setError] = useState('');
@@ -228,6 +273,17 @@ function DayView({ onExpired }: { onExpired: () => void }) {
     };
     // onExpired muda a cada render do pai e não deve recarregar a lista.
   }, [date, reload]);
+
+  // Se esta busca falhar, as reservas aparecem do mesmo jeito: só falta a faixa de dia fechado.
+  useEffect(() => {
+    let active = true;
+    fetchClosures()
+      .then(({ closures: list, fixed }) => active && setClosures(fixed ? [...list, fixed] : list))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [reload]);
 
   function goTo(next: string) {
     setReload(0);
@@ -288,6 +344,8 @@ function DayView({ onExpired }: { onExpired: () => void }) {
         ) : (
           <div aria-hidden="true" className={`${panel} h-38`} />
         )}
+
+        <ClosureBar closed={closures.find((c) => c.from <= date && date <= c.until)} onOpen={onClosures} />
 
         {error && (
           <p role="alert" className="mt-4 rounded-xl bg-pessego/20 px-4 py-3 text-base font-medium text-[#7a2e1c]">

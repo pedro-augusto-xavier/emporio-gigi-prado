@@ -16,6 +16,7 @@ import { badRequest, conflict, notFound } from '../../lib/errors.js';
 import { generateCode } from '../../lib/tokens.js';
 import { nameSchema, phoneSchema, uuidParam } from '../../lib/validation.js';
 import { getOptionalUser } from '../../plugins/auth.js';
+import { restaurantNow } from '../closures/service.js';
 import { localToUtc } from '../reservations/availability.js';
 import { IN_PROGRESS_STATUSES, canTransition, isOpenAt, orderTotalCents } from './rules.js';
 
@@ -138,7 +139,7 @@ export const orderRoutes: FastifyPluginAsync = async (app) => {
     if (!user && body.acceptPrivacy !== true) {
       throw badRequest('PRIVACY_REQUIRED', 'É preciso aceitar a Política de Privacidade para fazer o pedido');
     }
-    if (!isOpenAt(app.now(), config)) {
+    if (!isOpenAt(app.now(), await restaurantNow(app.db, config, app.now()))) {
       throw conflict('RESTAURANT_CLOSED', 'O restaurante está fechado agora. Confira o horário de funcionamento');
     }
 

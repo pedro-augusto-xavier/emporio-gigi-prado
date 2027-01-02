@@ -12,6 +12,7 @@ import type { Env } from './env.js';
 import { AppError } from './lib/errors.js';
 import { createWhatsAppNotifier, type Notifier } from './lib/notify.js';
 import { authRoutes } from './modules/auth/routes.js';
+import { closureRoutes } from './modules/closures/routes.js';
 import { meRoutes } from './modules/me/routes.js';
 import { menuRoutes } from './modules/menu/routes.js';
 import { orderRoutes } from './modules/orders/routes.js';
@@ -42,6 +43,7 @@ declare module 'fastify' {
   interface FastifyInstance {
     db: Db;
     env: Env;
+    /** Regras fixas da casa. Para saber se um dia abre, use restaurantNow: ele soma os fechamentos do painel. */
     restaurant: RestaurantConfig;
     now: () => Date;
     notify: Notifier;
@@ -130,6 +132,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       await api.register(meRoutes, { prefix: '/me' });
       await api.register(menuRoutes);
       await api.register(tableRoutes);
+      await api.register(closureRoutes);
       await api.register(reservationRoutes);
       await api.register(orderRoutes);
       if (whatsapp) {

@@ -41,6 +41,8 @@ mensagem já pronta.
   serviço. Mostra o total de pessoas e quantas já chegaram, abre o WhatsApp do cliente e muda a situação da reserva
   com um toque. Ao cancelar, aparece um botão que abre a conversa do cliente com o aviso já escrito. Só entram admin e
   atendente.
+- **Fechar por uns dias:** férias, obra ou evento se marcam no painel, sem mexer no código. O site avisa com o motivo,
+  as reservas desses dias travam e tudo volta sozinho depois. Antes de fechar, o painel mostra quem já tinha reservado.
 - **Bot no WhatsApp (pronto, ainda não ligado):** o cliente reserva, consulta e cancela por menus e botões, com as
   mesmas regras do site. A dona manda "hoje" ou "amanhã" e recebe a lista de reservas. Quando o bot não resolve, ele
   chama uma pessoa e fica quieto por 12 horas.
@@ -109,7 +111,7 @@ problema de CORS e o cookie de sessão pode ser `SameSite=Strict`. O endereço a
   mais de 1 ano, quando a API liga e uma vez por dia, e mantém só o registro anônimo. Há trilha de auditoria das ações da
   equipe. Os detalhes estão em [docs/LGPD.md](docs/LGPD.md).
 
-**205 testes automatizados**, 149 deles na API, rodam a cada push no GitHub Actions, junto com a checagem de
+**255 testes automatizados**, 171 deles na API, rodam a cada push no GitHub Actions, junto com a checagem de
 tipos, o build e a construção da imagem Docker.
 
 ## Estrutura
@@ -117,7 +119,7 @@ tipos, o build e a construção da imagem Docker.
 ```text
 apps/
   api/            API Fastify
-    src/modules/  auth, me (LGPD), menu, reservations, orders, tables, whatsapp (bot)
+    src/modules/  auth, me (LGPD), closures, menu, reservations, orders, tables, whatsapp (bot)
     src/db/       schema, migrações, seed
     drizzle/      migrações SQL geradas
     test/         testes de integração (PGlite) e de regras
@@ -136,7 +138,7 @@ Só precisa do **Node 22+**. Em desenvolvimento a API usa um PostgreSQL embutido
 npm install
 cp .env.example .env          # já vem pronto para desenvolvimento
 npm run db:seed -w apps/api   # cria o cardápio e um usuário admin
-npm test                      # roda os 205 testes
+npm test                      # roda os 255 testes
 ```
 
 Depois, em dois terminais:
@@ -171,10 +173,13 @@ O passo a passo de publicação está em [docs/DEPLOY.md](docs/DEPLOY.md).
 | GET | `/api/me/reservations` | logado |
 | * | `/api/admin/menu/*` · `/api/admin/tables` | admin (atendente: só disponibilidade) |
 | GET / PATCH | `/api/admin/reservations?date=` · `/:id/status` | admin, atendente |
+| GET | `/api/closures` | público (datas e motivo) |
+| * | `/api/admin/closures` | admin, atendente |
 | GET / POST | `/api/webhooks/whatsapp` | Meta (token e assinatura) |
 | * | `/api/orders` · `/api/admin/orders` | pronto na API, desativado no site |
 
-Regras de horário, feriados e lotação: [apps/api/src/config/restaurant.ts](apps/api/src/config/restaurant.ts).
+Regras de horário, feriados e lotação: [apps/api/src/config/restaurant.ts](apps/api/src/config/restaurant.ts). Os
+fechamentos marcados no painel ficam no banco e somam com elas.
 
 </details>
 

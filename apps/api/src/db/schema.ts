@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
+  date,
   index,
   integer,
   jsonb,
@@ -192,6 +194,22 @@ export const reservations = pgTable(
     index('reservations_starts_at_idx').on(t.startsAt),
     index('reservations_user_idx').on(t.userId),
   ],
+);
+
+/** Dias em que a casa fecha, marcados pela equipe no painel. Os fixos ficam em config/restaurant.ts. */
+export const closures = pgTable(
+  'closures',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Primeiro e último dia fechado, no calendário do restaurante (sem hora e sem fuso). */
+    from: date('from_date', { mode: 'string' }).notNull(),
+    until: date('until_date', { mode: 'string' }).notNull(),
+    /** Motivo que aparece para o cliente, ex.: "Férias". */
+    reason: text('reason').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('closures_until_idx').on(t.until), check('closures_order', sql`${t.until} >= ${t.from}`)],
 );
 
 // ---------------------------------------------------------------------------

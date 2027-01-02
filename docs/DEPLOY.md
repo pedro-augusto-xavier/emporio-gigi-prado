@@ -122,6 +122,7 @@ O plano grátis da Vercel (Hobby) não aceita uso comercial; o do Cloudflare ace
 - **Site público:** `apps/web/site/` (HTML, CSS e JavaScript puros). `site/gerar.mjs` monta tudo em `dist` no `npm run build`.
 - **Painel da equipe:** continua em React, só em `/admin` (`apps/web/admin.html`).
 - **Horário, feriados, endereço do site e WhatsApp:** `apps/api/src/config/restaurant.ts`. **Cardápio:** `apps/api/src/menu/cardapio.ts`.
+  Fechar por uns dias (férias, obra, evento) não precisa de nada disso: é no painel, em **Fechar o restaurante**.
   Um push na `main` publica a API e o site com a mesma regra. As fotos do quadro de giz e os textos ficam em `apps/web/site/`.
 - **Cloudflare:** `apps/web/wrangler.jsonc` e `apps/web/cloudflare/worker.ts` (repassa `/api/*` ao Render). O build automático da `main` já está ligado.
 

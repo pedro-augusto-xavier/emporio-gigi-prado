@@ -349,3 +349,39 @@ details p{padding:0 40px 22px 0;max-width:62ch;animation:clareia .5s both}
 /* o ramo do canto cabe acima do texto: antes passava por cima do título (400 a 600) e das abas (900 a 1200) */
 @media(max-width:640px){.canto{width:150px;height:70px}}
 @media(min-width:900px) and (max-width:1279px){.canto{width:260px;height:150px}.reservar .canto{width:210px;height:110px}}
+
+/* ================= casa fechada ================= */
+.fechada .placa{display:none}.fechada .sub{white-space:pre-line;text-wrap:balance}
+.fechada .acoes .botao{flex:auto;padding:0 12px}
+/* antes de fechar: uma linha, no tom da foto */
+.texto .ferias{background:none;color:#f3ecd9;border-radius:0;border-top:1px solid rgb(247 241 227/.3);width:100%;padding:11px 0 0;margin:14px 0 0;font-size:15px}
+
+/* o bilhete da casa: papel com renda; no computador, pendurado no toldo */
+.fechada .texto{background:linear-gradient(178deg,#fbf6ea,#f4ead3 60%,#eee0c0);color:var(--madeira);padding-top:46px;box-shadow:0 -18px 40px rgb(20 28 15/.28)}
+.fechada .renda{--c:#fbf6ea;top:-25px;height:34px;transform:scaleY(-1)}
+.fechada .frase{color:var(--madeira)}.fechada .sub{color:#5d4a3b}
+.fechada .assina{font:400 34px/1 Vibes,cursive;color:var(--folha);margin-top:12px}.fechada .assina b{font:600 .46em/1 Cormorant,Georgia,serif;letter-spacing:.24em;text-transform:uppercase}
+.fechada .cheio{background:var(--folha);color:var(--creme)}.fechada .vazio{box-shadow:inset 0 0 0 1.5px rgb(59 42 32/.4)}
+.fitas{display:none}.fechada .passos{position:absolute;left:20px;right:20px;bottom:100%;margin-bottom:20px;color:var(--creme)}
+#ramo-carta{right:0;top:-16px;width:120px;height:150px;transform:scaleX(-1)}
+/* reabriu com a página aberta: o bilhete sai inteiro */
+#inicio:not(.fechada) :is(.texto>.renda,.assina,.fitas,#ramo-carta){display:none}
+
+@media(min-width:900px) and (min-height:481px){
+ .texto .ferias{grid-column:1/3;grid-row:3;width:fit-content;font-size:16px;padding-top:14px;margin-top:22px}.texto .passos{grid-row:4}
+ .fechada .acoes .botao{flex:none;padding:0 28px}
+ .fechada .texto{inset:calc(var(--topo) + 58px) max(var(--lado),calc((100vw - 1360px)/2 + 64px)) auto auto;width:452px;display:block;text-align:center;padding:58px 44px 44px;border-radius:3px;box-shadow:0 1px 0 #fff inset,0 2px 4px rgb(20 28 15/.25),0 30px 60px rgb(20 28 15/.42);transform-origin:50% -60px;animation:pende 7s ease-in-out infinite alternate}
+ @keyframes pende{from{transform:rotate(-.7deg)}to{transform:rotate(.7deg)}}
+ .fechada .renda{top:auto;bottom:-25px;transform:none}
+ .fechada .frase{font-size:60px;line-height:.98;min-height:0;max-width:none;text-shadow:none;justify-content:center}
+ .fechada .sub{margin-top:20px;font-size:18px;color:#5d4a3b}.fechada .assina{font-size:44px;margin-top:20px}
+ .fechada .acoes{margin-top:26px;justify-content:center}.fechada .acoes .botao{padding:0 24px;min-height:52px}
+ .fechada .passos{left:auto;right:0;bottom:auto;top:100%;margin:34px 0 0}.fechada .passos .p{display:none}
+ .fitas{display:block;position:absolute;left:50%;top:-86px;width:200px;height:88px;margin-left:-100px;fill:#7f9f54}
+ #ramo-carta{width:190px;height:170px;top:-46px;right:-58px}
+ .fechada .foto::after{opacity:.35}
+}
+@media(max-width:350px){.fechada .acoes .botao{padding:0 8px;font-size:14px}}
+@media(max-height:480px) and (orientation:landscape){
+ .fechada .texto{padding-top:30px;box-shadow:none}.fechada .assina,.fechada #ramo-carta{display:none}.fechada .passos{margin-bottom:12px}
+}
