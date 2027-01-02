@@ -193,3 +193,14 @@ describe('fechamento marcado no painel', () => {
     expect(copied.settled.form).toMatch(/^Estamos fechados/);
   });
 });
+
+describe('foto da abertura', () => {
+  it('a grande só vai pra tela grande deitada, e com a mesma conta no HTML e no código', () => {
+    const wide = '(min-width:1400px) and (min-aspect-ratio:7/5)';
+    expect(read('index.html')).toContain(`srcset="img/caminho.webp 960w, img/caminho-gg.webp 2240w" sizes="${wide} 2240px, 240px"`);
+    expect(read('site.js')).toContain(`matchMedia('${wide}')`);
+    for (const name of ['caminho', 'casa']) {
+      for (const size of ['', '-g', '-gg', '-mapa']) expect(read(`img/${name}${size}.webp`).length).toBeGreaterThan(0);
+    }
+  });
+});

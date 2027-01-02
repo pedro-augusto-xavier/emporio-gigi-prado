@@ -26,7 +26,9 @@ const NO_PC = {
 };
 // cor da foto no computador (contraste, saturação, sépia, brilho): a mesma do CSS em .foto img, só que feita dentro da 3D
 const COR_CASA = [1.05,1.18,.06,1], COR_PRATO = [1,1.06,0,.94];
-const LARGA = matchMedia('(min-width:900px) and (min-height:481px)'), LARGAS = CENAS.map(c => ({...c, ...NO_PC[c.img], cor:c.tipo === 2 ? COR_PRATO : COR_CASA})), cena = k => (LARGA.matches ? LARGAS : CENAS)[k];
+const LARGA = matchMedia('(min-width:900px) and (min-height:481px)'), ENORME = matchMedia('(min-width:1400px) and (min-aspect-ratio:7/5)'), LARGAS = CENAS.map(c => ({...c, ...NO_PC[c.img], cor:c.tipo === 2 ? COR_PRATO : COR_CASA})), cena = k => (LARGA.matches ? LARGAS : CENAS)[k];
+// tela grande deitada estica a foto de 1600: as duas da casa têm uma de 2240. A mesma conta tá no sizes do index.html, pra não baixar duas
+const maior = k => LARGA.matches && ENORME.matches && k < 2 ? '-gg' : cena(k).g;
 const PASSA = 1.35;
 const foto = $('foto'), frase = $('frase'), passos = $('passos'), abertura = $('inicio');
 passos.innerHTML = CENAS.map((c,i)=>`<button class="p" type="button" data-i="${i}" aria-label="${c.nome}"><span><em></em></span></button>`).join('')
@@ -57,7 +59,7 @@ function vai(k){
  if (!cam) semCena(); else if (fixa) revela(k);
 }
 // sem WebGL nenhum: a foto do site, sem luz nem movimento
-function semCena(){ const im = foto.querySelector('img'); im.src = `img/${CENAS[i].img}.webp`; im.alt = CENAS[i].nome; }
+function semCena(){ const im = foto.querySelector('img'); im.removeAttribute('srcset'); im.src = `img/${CENAS[i].img}.webp`; im.alt = CENAS[i].nome; }
 function anda(dt){
  idade += dt;
  if (prox >= 0){ pt += dt; if (pt >= PASSA){ i = prox; idade = pt; prox = -1; } }
@@ -73,9 +75,10 @@ function desenha(d = 1/60){
  cam.desenha(estado(i,idade), prox >= 0 ? estado(prox,pt) : null, pt/PASSA, T, W, H, dedo[0]*.12, dedo[1]*.08);
 }
 
-/* qualidade: começa cheia e, se o aparelho não dá conta, desce um degrau a cada 20 quadros lentos. O último é a foto parada, com a mesma luz da 3D */
+/* qualidade: começa cheia e, se o aparelho não dá conta, desce um degrau a cada 20 quadros lentos. O último é a foto parada, com a mesma luz da 3D.
+   Se foi só um aperto do aparelho, sobe um degrau a cada 8 s lisos. Se cair de novo, tenta só mais uma vez, depois de 30 s */
 const DEGRAUS = [1,.78,.6]; let degrau = 0, fixa = false, medindo = false;
-// a foto tem uns 1600 pontos de largura: passar de 2,1 milhões de pontos no canvas só pesa, não aparece
+// a foto tem uns 2000 pontos à vista: passar de 2,1 milhões de pontos no canvas só pesa, não aparece
 const pontos = (w, h, maximo, limite, g) => Math.min(Math.min(devicePixelRatio || 1,maximo)*g, Math.sqrt(limite/(w*h)));
 function mede(g = DEGRAUS[degrau]){ W = foto.clientWidth; H = foto.clientHeight; if (!W || !H || !cam) return; const q = pontos(W,H,1.75,2.1e6,g); cam.tamanho(Math.round(W*q),Math.round(H*q)); }
 const fixas = [];
@@ -92,15 +95,20 @@ function fica(){ // daqui em diante, só foto parada
  foto.classList.add('parada'); congela();
 }
 /* conta o tempo dos quadros com a 3D na tela, sem foto subindo e sem rolagem no meio */
-let tempos = [], conta20 = 0, pesados = 0, ruins = 0, medias = [], vigia = true, espia = Infinity; // só começa a contar depois do teste da chegada
+let tempos = [], conta20 = 0, pesados = 0, ruins = 0, medias = [], vigia = true, espia = Infinity, lisoDesde = 0, subiu = false, voltas = 0; // só começa a contar depois do teste da chegada
 function repara(ms, agora){
  if (!vigia || fixa || agora < espia || ms > 1500 || !(cam && naTela || dona?.ve)){ conta20 = pesados = 0; return; }
  pesados = ms > 100 ? pesados+1 : 0; if (pesados === 3) return fica();
  if (rolando(agora)){ conta20 = 0; return; }
  tempos[conta20] = ms; if (++conta20 < 20) return;
  const m = tempos.sort((a,b) => a-b).slice(0,17).reduce((a,b) => a+b)/17; tempos = []; conta20 = 0; // os três piores ficam de fora: um soluço só não é aparelho fraco
- if (m <= 21){ ruins = 0; return; }
- if (m < 30 && ++ruins < 2) return; ruins = 0; medias.push(m);
+ if (m <= 21){
+  ruins = 0; if (!degrau || voltas > 1) return;
+  if (!lisoDesde) lisoDesde = agora; else if (agora-lisoDesde > (voltas ? 3e4 : 8e3)){ lisoDesde = 0; subiu = true; medias = []; degrau--; mede(); desenha(); espia = agora+150; }
+  return;
+ }
+ lisoDesde = 0;
+ if (m < 30 && ++ruins < 2) return; ruins = 0; if (subiu){ subiu = false; voltas++; } medias.push(m);
  if (degrau < DEGRAUS.length-1){ degrau++; mede(); desenha(); espia = agora+150; }
  // baixar a resolução não mudou nada e a tela anda a 30: é o aparelho economizando bateria, não é a 3D
  else if (m < 36 && Math.min(...medias) > .88*Math.max(...medias)){ degrau = 0; vigia = false; mede(); desenha(); }
@@ -594,7 +602,7 @@ if (parado) idade = 3.2;
  try {
   cam = await camera($('tela'));
   if (cam) {
-   mede(); while (!pronta[i]){ const k = i; pronta[k] = await cam.carrega(cena(k).img,cena(k).g); } // a cena da vez primeiro
+   mede(); while (!pronta[i]){ const k = i; pronta[k] = await cam.carrega(cena(k).img,maior(k)); } // a cena da vez primeiro
    if (!parado) idade = 0; desenha();
    // sem placa de vídeo, ou com uma que leva mais de 80 ms num quadro: nem começa a 3D. Mais de 30 ms: já começa com menos pontos
    // desconta o que o navegador já tava fazendo: na chegada ele anda ocupado e um quadro sozinho parece mais caro do que é
@@ -609,7 +617,7 @@ if (parado) idade = 3.2;
    if (peso > 30){ degrau = 1; if (peso <= 80){ mede(); desenha(); } }
    foto.classList.add('ligada'); if (peso > 80) fica(); partiu();
    setTimeout(() => { if (cam) foto.classList.add('cheia'); },1200); espia = performance.now()+600;
-   for (let k = 0; k < CENAS.length && cam; k++) if (!pronta[k]){ pronta[k] = await cam.carrega(cena(k).img,cena(k).g,calma); if (fixa) prepara(k); }
+   for (let k = 0; k < CENAS.length && cam; k++) if (!pronta[k]){ pronta[k] = await cam.carrega(cena(k).img,maior(k),calma); if (fixa) prepara(k); }
    if (cam && !fixa){ await calma(); segunda(); } // a câmera das outras seções já fica montada, pra não pesar na rolagem
   }
  } catch (e) { console.error(e); if (!pronta.some(Boolean)) { cam = null; foto.classList.remove('ligada'); } }
