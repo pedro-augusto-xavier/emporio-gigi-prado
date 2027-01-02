@@ -68,6 +68,7 @@ section{position:relative}
 @keyframes cai{to{transform:translate(var(--v),82svh)}}
 @keyframes gira{from{transform:translateX(-26px) rotate(-60deg) rotateY(0)}to{transform:translateX(26px) rotate(80deg) rotateY(170deg)}}
 .prato-na-tela .folhas{opacity:0}
+.ferias{width:fit-content;max-width:100%;background:linear-gradient(160deg,#f5cf75,#e9b651);color:#33251b;border-radius:6px;padding:10px 14px;margin:14px 0 0;font-size:15px;line-height:1.35;text-shadow:none}.ferias b{display:block;font-weight:500}.ferias[hidden]{display:none}.pedido .ferias{margin:16px 0 20px}.texto .ferias{justify-self:start}
 .placa{position:absolute;z-index:2;top:calc(var(--topo) - 12px);right:16px;width:126px;padding-top:26px;transform-origin:50% 0;animation:balanca 5.2s ease-in-out infinite;transition:translate .9s cubic-bezier(.3,1.1,.4,1)}
 .prato-na-tela .placa{translate:0 -190%}
 .placa.forte{animation:sacode 2.2s ease-out}

@@ -76,6 +76,7 @@
     <div class="passos" id="passos"></div>
     <p class="frase" id="frase"></p>
     <p class="sub" id="sub"></p>
+    <p class="ferias" data-ferias hidden></p>
     <div class="acoes"><a class="botao cheio" href="#reservar">Reservar mesa</a><a class="botao vazio" href="#cardapio">Ver cardápio</a></div>
   </div>
 </section>
@@ -139,6 +140,7 @@
     <div class="mesa-area" aria-hidden="true"><div class="mesa" id="mesa"><div class="tampo"><svg class="toalha" id="toalha" viewBox="-100 -100 200 200"></svg><svg class="vaso" viewBox="-30 -30 60 60"><circle r="13" fill="#e9e3d3"/><circle r="9" fill="#4f6b3a"/><g id="flor"></g></svg></div></div></div>
     <form class="pedido" id="pedido" novalidate>
       <h2 data-frase>Escolha a sua mesa</h2>
+      <p class="ferias" data-ferias hidden></p>
       <fieldset><legend>Quantas pessoas</legend><div class="conta"><button type="button" id="menosp" aria-label="Menos uma pessoa">−</button><output id="pessoas">2</output><button type="button" id="maisp" aria-label="Mais uma pessoa">+</button></div><p class="dica" id="dicap" hidden>Grupo maior que %MAX%? <a href="https://wa.me/%WHATSAPP%?text=Ol%C3%A1!%20Gostaria%20de%20reservar%20para%20um%20grupo%20com%20mais%20de%20%MAX%%20pessoas." target="_blank" rel="noopener">Combine pelo WhatsApp</a>.</p></fieldset>
       <fieldset><legend>Dia</legend><div class="fichas" id="dias"></div></fieldset>
       <fieldset><legend>Horário</legend><div class="fichas" id="horas"></div><p class="dica" id="dicah" role="status"></p><p class="ajuda" id="ajuda" hidden><button type="button" id="denovo">Tentar de novo</button><a id="porzap" href="https://wa.me/%WHATSAPP%" target="_blank" rel="noopener">Reservar pelo WhatsApp</a></p></fieldset>

@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { contact, defaultRestaurantConfig as casa } from '../../api/src/config/restaurant.ts';
+import { contact, defaultRestaurantConfig as casa, vacation } from '../../api/src/config/restaurant.ts';
 import { cardapio } from '../../api/src/menu/cardapio.ts';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
@@ -109,6 +109,7 @@ const gerado = '/* Gerado por apps/web/site/gerar.mjs. Não edite aqui. */\n';
 const horario = {
   dias,
   feriados,
+  ferias: { de: vacation.from, ate: vacation.until },
   texto: abertos,
   passo: casa.slotMinutes / 60,
   duracao: casa.reservationDurationMinutes / 60,
