@@ -3,6 +3,7 @@ import { lte, sql } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import { whatsappConversations, whatsappMessages } from '../../db/schema.js';
 import { canNotify } from '../../lib/notify.js';
+import { restaurantNow } from '../closures/service.js';
 import type { Recipient, WhatsAppConfig, WhatsAppSender } from './client.js';
 import { handleTurn, type IncomingContent, type TurnResult } from './conversation.js';
 
@@ -99,7 +100,7 @@ export function whatsappRoutes(whatsapp: WhatsAppConfig, send: WhatsAppSender): 
           return handleTurn(
             {
               db: tx,
-              config: app.restaurant,
+              config: await restaurantNow(tx, app.restaurant, app.now()),
               now: app.now(),
               ownerPhones: whatsapp.ownerPhones,
               ownerAlerts: canNotify(app.env),
